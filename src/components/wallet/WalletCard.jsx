@@ -1,14 +1,30 @@
-import React from 'react';
+import React, { useState, useEffect } from 'react';
 import { Plus, ArrowDownLeft, ArrowUpRight, ArrowRightLeft } from 'lucide-react';
 import { useLanguage } from '../../context/LanguageContext';
 import { useAuth } from '../../hooks/useAuth';
+import { supabase } from '../../supabaseClient';
 import { formatBDT } from '../../utils/formatters';
 import Card from '../ui/Card';
 
-const WalletCard = ({ balance = 0, ordersCount = 0, totalSpent = 0, onRecharge, onWithdraw }) => {
+const WalletCard = ({ balance = 0, onRecharge, onWithdraw }) => {
   const { t } = useLanguage();
   const { user } = useAuth();
   const userName = user?.user_metadata?.full_name || user?.email?.split('@')[0] || 'Player';
+  
+  const [weeklyStats, setWeeklyStats] = useState({ weekly_deposit: 0, weekly_orders: 0, weekly_spent: 0 });
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    const fetchWeeklyStats = async () => {
+      if (!user?.id) return;
+      const { data, error } = await supabase.rpc('get_weekly_stats', { p_user_id: user.id });
+      if (!error && data && data.length > 0) {
+        setWeeklyStats(data[0]);
+      }
+      setLoading(false);
+    };
+    fetchWeeklyStats();
+  }, [user]);
 
   return (
     <div className="space-y-4">
@@ -28,7 +44,6 @@ const WalletCard = ({ balance = 0, ordersCount = 0, totalSpent = 0, onRecharge, 
             </div>
           </div>
 
-          {/* বাটন দুটি পাশাপাশি */}
           <div className="grid grid-cols-2 gap-3 mt-2">
             <button onClick={onRecharge} className="flex items-center justify-center gap-1.5 px-3 py-2.5 bg-gradient-to-r from-purple-600 to-blue-600 text-white text-sm font-bold rounded-xl hover:shadow-lg shadow-purple-500/30 transition active:scale-95">
               <img src="/icon-192.png" alt="Logo" className="w-5 h-5 rounded-md object-cover" />
@@ -42,21 +57,22 @@ const WalletCard = ({ balance = 0, ordersCount = 0, totalSpent = 0, onRecharge, 
         </div>
       </Card>
 
+      {/* গত ৭ দিনের স্ট্যাটস */}
       <div className="grid grid-cols-3 gap-3">
         <Card variant="gaming" padding="sm" className="flex flex-col items-center justify-center text-center py-4 bg-white dark:bg-gray-800/80 border-gray-100 dark:border-gray-700">
           <div className="w-8 h-8 rounded-lg bg-green-100 dark:bg-green-900/30 flex items-center justify-center mb-2"><ArrowDownLeft className="w-4 h-4 text-green-600 dark:text-green-400" /></div>
-          <p className="text-lg font-black text-gray-800 dark:text-white leading-none mb-1">0</p>
-          <p className="text-[10px] font-medium text-gray-500 dark:text-gray-400">{t('recharge') || 'Recharge'}</p>
+          <p className="text-lg font-black text-gray-800 dark:text-white leading-none mb-1">{loading ? '...' : formatBDT(weeklyStats.weekly_deposit)}</p>
+          <p className="text-[10px] font-medium text-gray-500 dark:text-gray-400">7D Recharge</p>
         </Card>
         <Card variant="gaming" padding="sm" className="flex flex-col items-center justify-center text-center py-4 bg-white dark:bg-gray-800/80 border-gray-100 dark:border-gray-700">
           <div className="w-8 h-8 rounded-lg bg-blue-100 dark:bg-blue-900/30 flex items-center justify-center mb-2"><ArrowUpRight className="w-4 h-4 text-blue-600 dark:text-blue-400" /></div>
-          <p className="text-lg font-black text-gray-800 dark:text-white leading-none mb-1">{ordersCount}</p>
-          <p className="text-[10px] font-medium text-gray-500 dark:text-gray-400">{t('orders') || 'Orders'}</p>
+          <p className="text-lg font-black text-gray-800 dark:text-white leading-none mb-1">{loading ? '...' : weeklyStats.weekly_orders}</p>
+          <p className="text-[10px] font-medium text-gray-500 dark:text-gray-400">7D Orders</p>
         </Card>
         <Card variant="gaming" padding="sm" className="flex flex-col items-center justify-center text-center py-4 bg-white dark:bg-gray-800/80 border-gray-100 dark:border-gray-700">
           <div className="w-8 h-8 rounded-lg bg-purple-100 dark:bg-purple-900/30 flex items-center justify-center mb-2"><ArrowUpRight className="w-4 h-4 text-purple-600 dark:text-purple-400" /></div>
-          <p className="text-lg font-black text-gray-800 dark:text-white leading-none mb-1">{totalSpent}</p>
-          <p className="text-[10px] font-medium text-gray-500 dark:text-gray-400">{t('totalSpent') || 'Total Spent'}</p>
+          <p className="text-lg font-black text-gray-800 dark:text-white leading-none mb-1">{loading ? '...' : formatBDT(weeklyStats.weekly_spent)}</p>
+          <p className="text-[10px] font-medium text-gray-500 dark:text-gray-400">7D Spent</p>
         </Card>
       </div>
     </div>
