@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Eye, CheckCircle, XCircle, Clock, Copy, Check } from 'lucide-react';
+import { Eye, CheckCircle, XCircle, Clock, Copy, Check, History } from 'lucide-react';
 import { useNotifications } from '../../hooks/useNotifications';
 import { supabase, doCopy } from '../../supabaseClient';
 import { formatBDT, formatDate, formatOrderId } from '../../utils/formatters';
@@ -7,6 +7,7 @@ import Card from '../../components/ui/Card';
 import Badge from '../../components/ui/Badge';
 import Button from '../../components/ui/Button';
 import Modal from '../../components/ui/Modal';
+import AdminOrderHistory from '../../components/admin/AdminOrderHistory'; // 👈 ইমপোর্ট
 
 const AdminOrders = () => {
   const { notifySuccess, notifyError } = useNotifications();
@@ -14,6 +15,7 @@ const AdminOrders = () => {
   const [loading, setLoading] = useState(true);
   const [selectedOrder, setSelectedOrder] = useState(null);
   const [copiedField, setCopiedField] = useState('');
+  const [historyOpen, setHistoryOpen] = useState(false); // 👈 স্টেট
 
   const fetchOrders = async () => {
     setLoading(true);
@@ -66,7 +68,13 @@ const AdminOrders = () => {
     <div className="space-y-5">
       <div className="flex justify-between items-center">
         <h1 className="text-2xl font-bold text-white">Manage Orders</h1>
-        <button onClick={fetchOrders} className="px-3 py-1.5 bg-white/10 text-white rounded-lg text-sm hover:bg-white/20 transition">Refresh</button>
+        <div className="flex gap-2">
+          {/* হিস্টরি বাটন */}
+          <Button variant="secondary" size="sm" leftIcon={History} onClick={() => setHistoryOpen(true)}>
+            History
+          </Button>
+          <button onClick={fetchOrders} className="px-3 py-1.5 bg-white/10 text-white rounded-lg text-sm hover:bg-white/20 transition">Refresh</button>
+        </div>
       </div>
 
       {loading ? <div className="text-white text-center py-10">Loading...</div> : orders.length === 0 ? (
@@ -154,6 +162,9 @@ const AdminOrders = () => {
           </div>
         )}
       </Modal>
+
+      {/* হিস্টরি মডাল */}
+      <AdminOrderHistory isOpen={historyOpen} onClose={() => setHistoryOpen(false)} />
     </div>
   );
 };

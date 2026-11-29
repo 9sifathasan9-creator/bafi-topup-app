@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { CheckCircle, XCircle, Send } from 'lucide-react';
+import { CheckCircle, XCircle, Send, History } from 'lucide-react';
 import { useLanguage } from '../../context/LanguageContext';
 import { useNotifications } from '../../hooks/useNotifications';
 import { supabase } from '../../supabaseClient';
@@ -7,12 +7,14 @@ import { formatBDT, formatDateTime } from '../../utils/formatters';
 import Card from '../../components/ui/Card';
 import Badge from '../../components/ui/Badge';
 import Button from '../../components/ui/Button';
+import AdminHistory from '../../components/admin/AdminHistory'; // 👈 ইমপোর্ট
 
 const AdminWithdrawals = () => {
   const { t } = useLanguage();
   const { notifySuccess, notifyError } = useNotifications();
   const [requests, setRequests] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [historyOpen, setHistoryOpen] = useState(false); // 👈 স্টেট
 
   const fetchRequests = async () => {
     setLoading(true);
@@ -31,10 +33,8 @@ const AdminWithdrawals = () => {
 
   const handleApprove = async (tx) => {
     try {
-      // ১. ট্রানজেকশন স্ট্যাটাস Completed করা
       await supabase.from('transactions').update({ status: 'completed' }).eq('id', tx.id);
       
-      // ২. ইউজারের ওয়ালেট থেকে টাকা কাটা
       const { data: wallet } = await supabase.from('wallets').select('balance').eq('user_id', tx.user_id).single();
       if (wallet) {
         const newBalance = Number(wallet.balance) - Math.abs(Number(tx.amount));
@@ -57,11 +57,17 @@ const AdminWithdrawals = () => {
 
   return (
     <div className="space-y-5">
-      <div>
-        <h1 className="text-2xl font-bold text-white flex items-center gap-2">
-          <Send className="w-6 h-6" /> Withdrawal Requests
-        </h1>
-        <p className="text-white/70 text-sm">{requests.length} pending requests</p>
+      <div className="flex justify-between items-center">
+        <div>
+          <h1 className="text-2xl font-bold text-white flex items-center gap-2">
+            <Send className="w-6 h-6" /> Withdrawal Requests
+          </h1>
+          <p className="text-white/70 text-sm">{requests.length} pending requests</p>
+        </div>
+        {/* হিস্টরি বাটন */}
+        <Button variant="secondary" size="sm" leftIcon={History} onClick={() => setHistoryOpen(true)}>
+          History
+        </Button>
       </div>
 
       {loading ? (
@@ -98,6 +104,9 @@ const AdminWithdrawals = () => {
           ))}
         </div>
       )}
+
+      {/* হিস্টরি মডাল */}
+      <AdminHistory isOpen={historyOpen} onClose={() => setHistoryOpen(false)} type="withdrawal" title="Withdrawal History" />
     </div>
   );
 };

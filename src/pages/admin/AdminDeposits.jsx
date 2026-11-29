@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { CheckCircle, XCircle, Wallet, RefreshCw, Eye, Copy, Check } from 'lucide-react';
+import { CheckCircle, XCircle, Wallet, RefreshCw, Eye, Copy, Check, History } from 'lucide-react';
 import { useNotifications } from '../../hooks/useNotifications';
 import { supabase, doCopy } from '../../supabaseClient';
 import { formatBDT, formatDateTime } from '../../utils/formatters';
@@ -7,6 +7,7 @@ import Card from '../../components/ui/Card';
 import Badge from '../../components/ui/Badge';
 import Button from '../../components/ui/Button';
 import Modal from '../../components/ui/Modal';
+import AdminHistory from '../../components/admin/AdminHistory'; // 👈 ইমপোর্ট
 
 const AdminDeposits = () => {
   const { notifySuccess, notifyError } = useNotifications();
@@ -14,6 +15,7 @@ const AdminDeposits = () => {
   const [loading, setLoading] = useState(true);
   const [selectedTx, setSelectedTx] = useState(null);
   const [copiedField, setCopiedField] = useState('');
+  const [historyOpen, setHistoryOpen] = useState(false); // 👈 স্টেট
 
   const fetchRequests = async () => {
     setLoading(true);
@@ -64,7 +66,13 @@ const AdminDeposits = () => {
           <h1 className="text-2xl font-bold text-white flex items-center gap-2"><Wallet className="w-6 h-6" /> Deposit Requests</h1>
           <p className="text-white/70 text-sm">{requests.length} pending requests</p>
         </div>
-        <button onClick={fetchRequests} className="p-2 bg-white/10 text-white rounded-lg hover:bg-white/20 transition"><RefreshCw className={`w-5 h-5 ${loading ? 'animate-spin' : ''}`} /></button>
+        <div className="flex gap-2">
+          {/* হিস্টরি বাটন */}
+          <Button variant="secondary" size="sm" leftIcon={History} onClick={() => setHistoryOpen(true)}>
+            History
+          </Button>
+          <button onClick={fetchRequests} className="p-2 bg-white/10 text-white rounded-lg hover:bg-white/20 transition"><RefreshCw className={`w-5 h-5 ${loading ? 'animate-spin' : ''}`} /></button>
+        </div>
       </div>
 
       {loading ? <div className="text-white text-center py-10">Loading...</div> : requests.length === 0 ? (
@@ -98,6 +106,7 @@ const AdminDeposits = () => {
         </div>
       )}
 
+      {/* Details Modal */}
       <Modal isOpen={!!selectedTx} onClose={() => setSelectedTx(null)} title="Deposit Details" size="md">
         {selectedTx && (
           <div className="space-y-3 bg-gray-50 dark:bg-gray-800/50 p-4 rounded-xl text-sm">
@@ -128,6 +137,9 @@ const AdminDeposits = () => {
           </div>
         )}
       </Modal>
+
+      {/* হিস্টরি মডাল */}
+      <AdminHistory isOpen={historyOpen} onClose={() => setHistoryOpen(false)} type="deposit" title="Deposit History" />
     </div>
   );
 };
