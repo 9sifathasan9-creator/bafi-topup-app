@@ -46,7 +46,7 @@ const UserDashboard = () => {
         </div>
 
         <div className="mb-6">
-          <WalletCard balance={balance} totalDeposited={totalDeposited} totalSpent={totalSpent} />
+          <WalletCard balance={balance} totalDeposited={totalDeposited} totalSpent={totalSpent} ordersCount={totalOrders} />
         </div>
 
         <div className="grid grid-cols-3 gap-3 mb-6">
