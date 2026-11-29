@@ -7,7 +7,7 @@ import Card from '../../components/ui/Card';
 import Badge from '../../components/ui/Badge';
 import Button from '../../components/ui/Button';
 import Modal from '../../components/ui/Modal';
-import AdminOrderHistory from '../../components/admin/AdminOrderHistory'; // 👈 ইমপোর্ট
+import AdminOrderHistory from '../../components/admin/AdminOrderHistory';
 
 const AdminOrders = () => {
   const { notifySuccess, notifyError } = useNotifications();
@@ -15,7 +15,7 @@ const AdminOrders = () => {
   const [loading, setLoading] = useState(true);
   const [selectedOrder, setSelectedOrder] = useState(null);
   const [copiedField, setCopiedField] = useState('');
-  const [historyOpen, setHistoryOpen] = useState(false); // 👈 স্টেট
+  const [historyOpen, setHistoryOpen] = useState(false);
 
   const fetchOrders = async () => {
     setLoading(true);
@@ -69,7 +69,6 @@ const AdminOrders = () => {
       <div className="flex justify-between items-center">
         <h1 className="text-2xl font-bold text-white">Manage Orders</h1>
         <div className="flex gap-2">
-          {/* হিস্টরি বাটন */}
           <Button variant="secondary" size="sm" leftIcon={History} onClick={() => setHistoryOpen(true)}>
             History
           </Button>
@@ -163,7 +162,6 @@ const AdminOrders = () => {
         )}
       </Modal>
 
-      {/* হিস্টরি মডাল */}
       <AdminOrderHistory isOpen={historyOpen} onClose={() => setHistoryOpen(false)} />
     </div>
   );

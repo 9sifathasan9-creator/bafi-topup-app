@@ -7,7 +7,7 @@ import Card from '../../components/ui/Card';
 import Badge from '../../components/ui/Badge';
 import Button from '../../components/ui/Button';
 import Modal from '../../components/ui/Modal';
-import AdminHistory from '../../components/admin/AdminHistory'; // 👈 ইমপোর্ট
+import AdminHistory from '../../components/admin/AdminHistory';
 
 const AdminDeposits = () => {
   const { notifySuccess, notifyError } = useNotifications();
@@ -15,7 +15,7 @@ const AdminDeposits = () => {
   const [loading, setLoading] = useState(true);
   const [selectedTx, setSelectedTx] = useState(null);
   const [copiedField, setCopiedField] = useState('');
-  const [historyOpen, setHistoryOpen] = useState(false); // 👈 স্টেট
+  const [historyOpen, setHistoryOpen] = useState(false);
 
   const fetchRequests = async () => {
     setLoading(true);
@@ -67,7 +67,6 @@ const AdminDeposits = () => {
           <p className="text-white/70 text-sm">{requests.length} pending requests</p>
         </div>
         <div className="flex gap-2">
-          {/* হিস্টরি বাটন */}
           <Button variant="secondary" size="sm" leftIcon={History} onClick={() => setHistoryOpen(true)}>
             History
           </Button>
@@ -106,7 +105,6 @@ const AdminDeposits = () => {
         </div>
       )}
 
-      {/* Details Modal */}
       <Modal isOpen={!!selectedTx} onClose={() => setSelectedTx(null)} title="Deposit Details" size="md">
         {selectedTx && (
           <div className="space-y-3 bg-gray-50 dark:bg-gray-800/50 p-4 rounded-xl text-sm">
@@ -138,7 +136,6 @@ const AdminDeposits = () => {
         )}
       </Modal>
 
-      {/* হিস্টরি মডাল */}
       <AdminHistory isOpen={historyOpen} onClose={() => setHistoryOpen(false)} type="deposit" title="Deposit History" />
     </div>
   );

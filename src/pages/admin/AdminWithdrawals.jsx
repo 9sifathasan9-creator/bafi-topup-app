@@ -7,14 +7,14 @@ import { formatBDT, formatDateTime } from '../../utils/formatters';
 import Card from '../../components/ui/Card';
 import Badge from '../../components/ui/Badge';
 import Button from '../../components/ui/Button';
-import AdminHistory from '../../components/admin/AdminHistory'; // 👈 ইমপোর্ট
+import AdminHistory from '../../components/admin/AdminHistory';
 
 const AdminWithdrawals = () => {
   const { t } = useLanguage();
   const { notifySuccess, notifyError } = useNotifications();
   const [requests, setRequests] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [historyOpen, setHistoryOpen] = useState(false); // 👈 স্টেট
+  const [historyOpen, setHistoryOpen] = useState(false);
 
   const fetchRequests = async () => {
     setLoading(true);
@@ -34,13 +34,11 @@ const AdminWithdrawals = () => {
   const handleApprove = async (tx) => {
     try {
       await supabase.from('transactions').update({ status: 'completed' }).eq('id', tx.id);
-      
       const { data: wallet } = await supabase.from('wallets').select('balance').eq('user_id', tx.user_id).single();
       if (wallet) {
         const newBalance = Number(wallet.balance) - Math.abs(Number(tx.amount));
         await supabase.from('wallets').update({ balance: newBalance }).eq('user_id', tx.user_id);
       }
-      
       notifySuccess('Withdrawal Approved & Balance Deducted!');
       fetchRequests();
     } catch (err) { 
@@ -64,7 +62,6 @@ const AdminWithdrawals = () => {
           </h1>
           <p className="text-white/70 text-sm">{requests.length} pending requests</p>
         </div>
-        {/* হিস্টরি বাটন */}
         <Button variant="secondary" size="sm" leftIcon={History} onClick={() => setHistoryOpen(true)}>
           History
         </Button>
@@ -86,14 +83,12 @@ const AdminWithdrawals = () => {
                   <Badge variant="warning" size="sm">Pending</Badge>
                 </div>
                 <p className="text-xs text-gray-400 mb-2">{formatDateTime(tx.created_at)}</p>
-                
                 <div className="bg-black/20 p-3 rounded-lg text-sm space-y-1 mb-3">
                   <p className="text-gray-300">Method: <strong className="text-white uppercase">{tx.method}</strong></p>
                   <p className="text-gray-300">Account: <strong className="text-white font-mono">{tx.reference}</strong></p>
                   <p className="text-gray-300">Amount: <strong className="text-red-400 font-bold">{formatBDT(Math.abs(tx.amount))}</strong></p>
                 </div>
               </div>
-              
               <div className="flex flex-col items-end justify-between">
                 <div className="flex gap-2 mt-3 md:mt-0">
                   <Button variant="success" size="sm" leftIcon={CheckCircle} onClick={() => handleApprove(tx)}>Approve</Button>
@@ -105,7 +100,6 @@ const AdminWithdrawals = () => {
         </div>
       )}
 
-      {/* হিস্টরি মডাল */}
       <AdminHistory isOpen={historyOpen} onClose={() => setHistoryOpen(false)} type="withdrawal" title="Withdrawal History" />
     </div>
   );
