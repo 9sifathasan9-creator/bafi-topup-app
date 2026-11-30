@@ -71,6 +71,9 @@ import AdminTickets from './pages/admin/AdminTickets';
 import AdminInventory from './pages/admin/AdminInventory';
 import AdminRoles from './pages/admin/AdminRoles';
 import AdminBackup from './pages/admin/AdminBackup';
+import AdminPaymentSettings from './pages/admin/AdminPaymentSettings';
+import AdminAddMoneySettings from './pages/admin/AdminAddMoneySettings';
+import AdminWithdrawSettings from './pages/admin/AdminWithdrawSettings';
 
 const AdminLayout = ({ children, title }) => {
   const [sidebarOpen, setSidebarOpen] = React.useState(false);
