@@ -14,15 +14,20 @@ const AdminDashboard = () => {
   const { t } = useLanguage();
   const { user } = useAuth();
   const [stats, setStats] = useState({ totalUsers: 0, totalGames: 0, totalOrders: 0, totalTransactions: 0 });
+  const [pendingStats, setPendingStats] = useState({ deposits: 0, withdrawals: 0, orders: 0 });
   const [loading, setLoading] = useState(true);
 
   const fetchStats = async () => {
     try {
-      const [usersRes, gamesRes, ordersRes, txRes] = await Promise.all([
+      const [usersRes, gamesRes, ordersRes, txRes, depPending, wdPending, ordPending] = await Promise.all([
         supabase.from('profiles').select('*', { count: 'exact', head: true }),
         supabase.from('games').select('*', { count: 'exact', head: true }),
         supabase.from('orders').select('*', { count: 'exact', head: true }),
         supabase.from('transactions').select('*', { count: 'exact', head: true }),
+        // পেন্ডিং কাউন্ট বের করা
+        supabase.from('transactions').select('*', { count: 'exact', head: true }).eq('type', 'deposit').eq('status', 'pending'),
+        supabase.from('transactions').select('*', { count: 'exact', head: true }).eq('type', 'withdrawal').eq('status', 'pending'),
+        supabase.from('orders').select('*', { count: 'exact', head: true }).eq('status', 'pending')
       ]);
       
       setStats({
@@ -31,6 +36,13 @@ const AdminDashboard = () => {
         totalOrders: ordersRes.count || 0,
         totalTransactions: txRes.count || 0,
       });
+
+      setPendingStats({
+        deposits: depPending.count || 0,
+        withdrawals: wdPending.count || 0,
+        orders: ordPending.count || 0
+      });
+
     } catch (err) {
       console.error('Stats fetch error:', err);
     } finally {
@@ -47,12 +59,21 @@ const AdminDashboard = () => {
     { name: 'Thu', value: 25 }, { name: 'Fri', value: 22 }, { name: 'Sat', value: 30 }, { name: 'Sun', value: 28 },
   ];
 
-  // 🔴 এখানে বাটনগুলোর নাম পরিবর্তন করা হয়েছে এবং পেন্ডিং বোঝানোর জন্য হাইলাইট করা হয়েছে
+  // এখানে পেন্ডিং এবং হিস্টরি দুটোই রাখা হয়েছে
   const menuItems = [
     { id: 'games', label: t('manageGames') || 'Manage Games', icon: Gamepad2, color: 'text-purple-500', path: ROUTES.ADMIN_GAMES },
-    { id: 'orders', label: 'Orders (Pending & History)', icon: ShoppingCart, color: 'text-green-500', path: ROUTES.ADMIN_ORDERS },
-    { id: 'deposits', label: 'Pending Deposits', icon: Wallet, color: 'text-teal-500', path: '/admin/deposits' },
-    { id: 'withdrawals', label: 'Pending Withdrawals', icon: Send, color: 'text-orange-500', path: '/admin/withdrawals' },
+    
+    // পেন্ডিং বাটনগুলো
+    { id: 'pending_orders', label: 'Pending Orders', icon: Clock, color: 'text-orange-500', path: ROUTES.ADMIN_ORDERS, badge: pendingStats.orders },
+    { id: 'pending_deposits', label: 'Pending Deposits', icon: Wallet, color: 'text-teal-500', path: '/admin/deposits', badge: pendingStats.deposits },
+    { id: 'pending_withdrawals', label: 'Pending Withdrawals', icon: Send, color: 'text-red-500', path: '/admin/withdrawals', badge: pendingStats.withdrawals },
+    
+    // হিস্টরি বাটনগুলো (আগের মতো)
+    { id: 'orders_history', label: 'Orders History', icon: ShoppingCart, color: 'text-green-500', path: ROUTES.ADMIN_ORDERS },
+    { id: 'deposit_history', label: 'Deposit History', icon: CreditCard, color: 'text-blue-500', path: ROUTES.ADMIN_TRANSACTIONS },
+    { id: 'withdraw_history', label: 'Withdraw History', icon: CreditCard, color: 'text-indigo-500', path: ROUTES.ADMIN_TRANSACTIONS },
+    
+    // অন্যান্য
     { id: 'users', label: t('manageUsers') || 'Manage Users', icon: Users, color: 'text-blue-500', path: ROUTES.ADMIN_USERS },
     { id: 'notices', label: t('manageNotices') || 'Manage Notices', icon: Bell, color: 'text-pink-500', path: ROUTES.ADMIN_NOTICES },
     { id: 'settings', label: t('settings') || 'Settings', icon: Settings, color: 'text-yellow-500', path: ROUTES.ADMIN_SETTINGS },
@@ -88,13 +109,21 @@ const AdminDashboard = () => {
           return (
             <Link key={item.id} to={item.path}>
               <Card variant="gaming" padding="md" hover clickable className="text-center h-full flex flex-col items-center justify-center gap-2 py-5 relative overflow-hidden">
-                {/* পেন্ডিং বোঝানোর জন্য ছোট একটা ডট */}
-                {(item.id === 'deposits' || item.id === 'withdrawals' || item.id === 'orders') && (
-                   <span className="absolute top-2 right-2 flex h-3 w-3">
-                     <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-red-400 opacity-75"></span>
-                     <span className="relative inline-flex rounded-full h-3 w-3 bg-red-500"></span>
-                   </span>
+                
+                {/* পেন্ডিং কাউন্ট / ডট লজিক */}
+                {item.badge !== undefined && (
+                  item.badge > 0 ? (
+                    <span className="absolute top-2 right-2 flex items-center justify-center min-w-[20px] h-5 px-1.5 bg-red-500 text-white text-[10px] font-bold rounded-full z-10 border border-red-600 shadow-sm animate-pulse">
+                      {item.badge > 99 ? '99+' : item.badge}
+                    </span>
+                  ) : (
+                    <span className="absolute top-2 right-2 flex h-3 w-3 z-10">
+                      <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-red-400 opacity-75"></span>
+                      <span className="relative inline-flex rounded-full h-3 w-3 bg-red-500"></span>
+                    </span>
+                  )
                 )}
+
                 <Icon className={`w-8 h-8 ${item.color}`} />
                 <p className="text-[11px] sm:text-xs font-bold text-gray-800 dark:text-white leading-tight">{item.label}</p>
               </Card>
