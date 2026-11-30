@@ -1,15 +1,30 @@
-import React from 'react';
+import React, { useMemo } from 'react';
 import { Plus, ArrowDownLeft, ArrowUpRight, ArrowRightLeft } from 'lucide-react';
 import { useLanguage } from '../../context/LanguageContext';
 import { useAuth } from '../../hooks/useAuth';
 import { formatBDT } from '../../utils/formatters';
 import Card from '../ui/Card';
 
-const WalletCard = ({ balance = 0, totalDeposited = 0, totalSpent = 0, ordersCount = 0, onRecharge, onWithdraw }) => {
+const WalletCard = ({ balance = 0, onRecharge, onWithdraw, transactions = [], orders = [] }) => {
   const { t } = useLanguage();
   const { user } = useAuth();
   const userName = user?.user_metadata?.full_name || user?.email?.split('@')[0] || 'Player';
   
+  // গত ৭ দিনের ডাটা ক্যালকুলেশন
+  const stats = useMemo(() => {
+    const sevenDaysAgo = new Date();
+    sevenDaysAgo.setDate(sevenDaysAgo.getDate() - 7);
+
+    const recentTx = transactions.filter(tx => new Date(tx.created_at) >= sevenDaysAgo);
+    const recentOrders = orders.filter(o => new Date(o.created_at) >= sevenDaysAgo);
+
+    const weeklyDeposit = recentTx.filter(tx => tx.type === 'deposit' && tx.status === 'completed').reduce((sum, tx) => sum + Number(tx.amount), 0);
+    const weeklySpent = recentTx.filter(tx => tx.type === 'purchase' && tx.status === 'completed').reduce((sum, tx) => sum + Math.abs(Number(tx.amount)), 0);
+    const weeklyOrders = recentOrders.length;
+
+    return { weeklyDeposit, weeklySpent, weeklyOrders };
+  }, [transactions, orders]);
+
   return (
     <div className="space-y-4">
       <Card variant="gaming" padding="none" className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-purple-900/90 to-slate-900/90 dark:from-purple-900/40 dark:to-gray-900 border border-purple-500/20 shadow-2xl">
@@ -41,28 +56,28 @@ const WalletCard = ({ balance = 0, totalDeposited = 0, totalSpent = 0, ordersCou
         </div>
       </Card>
 
-      {/* অল-টাইম স্ট্যাটস */}
+      {/* গত ৭ দিনের স্ট্যাটস */}
       <div className="grid grid-cols-3 gap-3">
         <Card variant="gaming" padding="sm" className="flex flex-col items-center justify-center text-center py-4 bg-white dark:bg-gray-800/80 border-gray-100 dark:border-gray-700">
           <div className="w-8 h-8 rounded-lg bg-green-100 dark:bg-green-900/30 flex items-center justify-center mb-2">
             <ArrowDownLeft className="w-4 h-4 text-green-600 dark:text-green-400" />
           </div>
-          <p className="text-sm sm:text-lg font-black text-gray-800 dark:text-white leading-none mb-1">{formatBDT(totalDeposited)}</p>
-          <p className="text-[9px] sm:text-[10px] font-medium text-gray-500 dark:text-gray-400">Total Added</p>
+          <p className="text-sm sm:text-lg font-black text-gray-800 dark:text-white leading-none mb-1">{formatBDT(stats.weeklyDeposit)}</p>
+          <p className="text-[9px] sm:text-[10px] font-medium text-gray-500 dark:text-gray-400">7D Recharge</p>
         </Card>
         <Card variant="gaming" padding="sm" className="flex flex-col items-center justify-center text-center py-4 bg-white dark:bg-gray-800/80 border-gray-100 dark:border-gray-700">
           <div className="w-8 h-8 rounded-lg bg-blue-100 dark:bg-blue-900/30 flex items-center justify-center mb-2">
             <ArrowUpRight className="w-4 h-4 text-blue-600 dark:text-blue-400" />
           </div>
-          <p className="text-sm sm:text-lg font-black text-gray-800 dark:text-white leading-none mb-1">{ordersCount}</p>
-          <p className="text-[9px] sm:text-[10px] font-medium text-gray-500 dark:text-gray-400">Total Orders</p>
+          <p className="text-sm sm:text-lg font-black text-gray-800 dark:text-white leading-none mb-1">{stats.weeklyOrders}</p>
+          <p className="text-[9px] sm:text-[10px] font-medium text-gray-500 dark:text-gray-400">7D Orders</p>
         </Card>
         <Card variant="gaming" padding="sm" className="flex flex-col items-center justify-center text-center py-4 bg-white dark:bg-gray-800/80 border-gray-100 dark:border-gray-700">
           <div className="w-8 h-8 rounded-lg bg-purple-100 dark:bg-purple-900/30 flex items-center justify-center mb-2">
             <ArrowUpRight className="w-4 h-4 text-purple-600 dark:text-purple-400" />
           </div>
-          <p className="text-sm sm:text-lg font-black text-gray-800 dark:text-white leading-none mb-1">{formatBDT(totalSpent)}</p>
-          <p className="text-[9px] sm:text-[10px] font-medium text-gray-500 dark:text-gray-400">Total Spent</p>
+          <p className="text-sm sm:text-lg font-black text-gray-800 dark:text-white leading-none mb-1">{formatBDT(stats.weeklySpent)}</p>
+          <p className="text-[9px] sm:text-[10px] font-medium text-gray-500 dark:text-gray-400">7D Spent</p>
         </Card>
       </div>
     </div>
