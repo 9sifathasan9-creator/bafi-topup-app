@@ -1,6 +1,5 @@
 import { createClient } from '@supabase/supabase-js';
 
-// .env.local ফাইল থেকে URL এবং Key লোড হবে (কোডে হার্ডকোড করা নেই)
 const supabaseUrl = import.meta.env.VITE_SUPABASE_URL;
 const supabaseAnonKey = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY;
 export const ADMIN_EMAIL = import.meta.env.VITE_ADMIN_EMAIL || '9sifathasan9@gmail.com';
@@ -90,24 +89,57 @@ export const deleteNotice = async (id) => {
 };
 
 // ============================================
-// ⚙️ SETTINGS
+// ⚙️ SETTINGS (Fixed & Clean)
 // ============================================
 export const getSettings = async () => {
-  const { data, error } = await supabase.from('settings').select('*').single();
+  const { data, error } = await supabase.from('settings').select('*').limit(1).maybeSingle();
   if (error && error.code !== 'PGRST116') console.error(error);
-  return data || { site_name: 'BAFI Topup', contact_email: '9sifathasan9@gmail.com', welcome_message: 'Welcome!' };
+  return data || { 
+    site_name: 'BAFI Topup', 
+    contact_email: '9sifathasan9@gmail.com', 
+    welcome_message: 'Welcome!',
+    admin_bkash: '017XXXXXXXX',
+    admin_nagad: '017XXXXXXXX',
+    admin_rocket: '017XXXXXXXX1',
+    deposit_methods: ['bkash', 'nagad', 'rocket'],
+    withdraw_methods: ['bkash', 'nagad', 'rocket']
+  };
 };
 
 export const updateSettings = async (updates) => {
-  const { data: existing } = await supabase.from('settings').select('id').single();
-  if (existing) {
-    const { data, error } = await supabase.from('settings').update({ ...updates, updated_at: new Date().toISOString() }).eq('id', existing.id).select();
-    if (error) { console.error(error); return null; }
-    return data?.[0];
+  try {
+    const { data: existing } = await supabase.from('settings').select('id').limit(1);
+    if (existing && existing.length > 0) {
+      const { data, error } = await supabase.from('settings').update({ ...updates, updated_at: new Date().toISOString() }).eq('id', existing[0].id).select();
+      if (error) throw error;
+      return data?.[0];
+    } else {
+      const { data, error } = await supabase.from('settings').insert([updates]).select();
+      if (error) throw error;
+      return data?.[0];
+    }
+  } catch (error) {
+    console.error('Update Settings Error:', error);
+    return null;
   }
-  const { data, error } = await supabase.from('settings').insert([updates]).select();
-  if (error) { console.error(error); return null; }
-  return data?.[0];
+};
+
+// ============================================
+// 🖼️ IMAGE UPLOAD HELPER
+// ============================================
+export const uploadImage = async (file, folder = 'general') => {
+  try {
+    const fileExt = file.name.split('.').pop();
+    const fileName = `${folder}-${Date.now()}-${Math.random().toString(36).substr(2, 9)}.${fileExt}`;
+    const filePath = `${fileName}`;
+    const { error: uploadError } = await supabase.storage.from('images').upload(filePath, file);
+    if (uploadError) throw uploadError;
+    const { data } = supabase.storage.from('images').getPublicUrl(filePath);
+    return data.publicUrl;
+  } catch (error) {
+    console.error('Image upload failed:', error);
+    return null;
+  }
 };
 
 // ============================================
@@ -295,46 +327,4 @@ export const getAnalytics = async () => {
     totalOrders: ordersRes.count || 0,
     totalTransactions: txRes.count || 0,
   };
-};
-
-// ============================================
-// ⚙️ SETTINGS FIX (আল্টিমেট সলিউশন)
-// ============================================
-export const updateSettings = async (updates) => {
-  try {
-    const { data: existing } = await supabase.from('settings').select('id').limit(1);
-    
-    if (existing && existing.length > 0) {
-      const { data, error } = await supabase.from('settings').update({ ...updates, updated_at: new Date().toISOString() }).eq('id', existing[0].id).select();
-      if (error) throw error;
-      return data?.[0];
-    } else {
-      const { data, error } = await supabase.from('settings').insert([updates]).select();
-      if (error) throw error;
-      return data?.[0];
-    }
-  } catch (error) {
-    console.error('Update Settings Error:', error);
-    return null;
-  }
-};
-
-// ============================================
-// 🖼️ IMAGE UPLOAD HELPER
-// ============================================
-export const uploadImage = async (file, folder = 'general') => {
-  try {
-    const fileExt = file.name.split('.').pop();
-    const fileName = `${folder}-${Date.now()}-${Math.random().toString(36).substr(2, 9)}.${fileExt}`;
-    const filePath = `${fileName}`;
-
-    const { error: uploadError } = await supabase.storage.from('images').upload(filePath, file);
-    if (uploadError) throw uploadError;
-
-    const { data } = supabase.storage.from('images').getPublicUrl(filePath);
-    return data.publicUrl;
-  } catch (error) {
-    console.error('Image upload failed:', error);
-    return null;
-  }
 };

@@ -48,10 +48,15 @@ const UserDetailsModal = ({ isOpen, onClose, user }) => {
 
           <div className="space-y-6">
             <div className="flex items-center gap-4 p-4 bg-gray-50 dark:bg-gray-800/50 rounded-2xl border border-gray-100 dark:border-gray-700">
-              <div className="w-16 h-16 rounded-full bg-gradient-to-br from-purple-500 to-blue-500 flex items-center justify-center text-white text-2xl font-bold overflow-hidden border-2 border-white dark:border-gray-800">
-                {user.avatar_url ? <img src={user.avatar_url} className="w-full h-full object-cover" /> :
-                {user.email?.charAt(0).toUpperCase()}</div>}
+              {/* Avatar */}
+              <div className="w-16 h-16 rounded-full bg-gradient-to-br from-purple-500 to-blue-500 flex items-center justify-center text-white text-2xl font-bold overflow-hidden border-2 border-white dark:border-gray-800 flex-shrink-0">
+                {user.avatar_url ? (
+                  <img src={user.avatar_url} alt="Avatar" className="w-full h-full object-cover" />
+                ) : (
+                  user.email?.charAt(0).toUpperCase()
+                )}
               </div>
+              
               <div>
                 <h2 className="text-xl font-bold text-gray-800 dark:text-white">{user.full_name || 'No Name'}</h2>
                 <p className="text-sm text-gray-500">{user.email}</p>
@@ -83,7 +88,7 @@ const UserDetailsModal = ({ isOpen, onClose, user }) => {
               ) : (
                 <div className="space-y-2 max-h-60 overflow-y-auto pr-2">
                   {transactions.map(tx => (
-                    <div key={tx.id} onClick={() => setSelectedTx(tx)} className="flex items-center justify-between p-3 bg-gray-50 dark:bg-gray-800/50 rounded-lg border border-gray-100 dark:border-gray-700 cursor-pointer hover:bg-gray-100 transition">
+                    <div key={tx.id} onClick={() => setSelectedTx(tx)} className="flex items-center justify-between p-3 bg-gray-50 dark:bg-gray-800/50 rounded-lg border border-gray-100 dark:border-gray-700 cursor-pointer hover:bg-gray-100 dark:hover:bg-gray-700 transition">
                       <div className="flex items-center gap-3">
                         <div className={`w-8 h-8 rounded-full flex items-center justify-center ${Number(tx.amount) > 0 ? 'bg-green-100 text-green-600' : 'bg-red-100 text-red-600'}`}>
                           {Number(tx.amount) > 0 ? <ArrowDownLeft className="w-4 h-4" /> : <ArrowUpRight className="w-4 h-4" />}
