@@ -296,3 +296,45 @@ export const getAnalytics = async () => {
     totalTransactions: txRes.count || 0,
   };
 };
+
+// ============================================
+// ⚙️ SETTINGS FIX (আল্টিমেট সলিউশন)
+// ============================================
+export const updateSettings = async (updates) => {
+  try {
+    const { data: existing } = await supabase.from('settings').select('id').limit(1);
+    
+    if (existing && existing.length > 0) {
+      const { data, error } = await supabase.from('settings').update({ ...updates, updated_at: new Date().toISOString() }).eq('id', existing[0].id).select();
+      if (error) throw error;
+      return data?.[0];
+    } else {
+      const { data, error } = await supabase.from('settings').insert([updates]).select();
+      if (error) throw error;
+      return data?.[0];
+    }
+  } catch (error) {
+    console.error('Update Settings Error:', error);
+    return null;
+  }
+};
+
+// ============================================
+// 🖼️ IMAGE UPLOAD HELPER
+// ============================================
+export const uploadImage = async (file, folder = 'general') => {
+  try {
+    const fileExt = file.name.split('.').pop();
+    const fileName = `${folder}-${Date.now()}-${Math.random().toString(36).substr(2, 9)}.${fileExt}`;
+    const filePath = `${fileName}`;
+
+    const { error: uploadError } = await supabase.storage.from('images').upload(filePath, file);
+    if (uploadError) throw uploadError;
+
+    const { data } = supabase.storage.from('images').getPublicUrl(filePath);
+    return data.publicUrl;
+  } catch (error) {
+    console.error('Image upload failed:', error);
+    return null;
+  }
+};
