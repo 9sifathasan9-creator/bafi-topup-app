@@ -48,8 +48,9 @@ const UserDetailsModal = ({ isOpen, onClose, user }) => {
 
           <div className="space-y-6">
             <div className="flex items-center gap-4 p-4 bg-gray-50 dark:bg-gray-800/50 rounded-2xl border border-gray-100 dark:border-gray-700">
-              <div className="w-16 h-16 rounded-full bg-gradient-to-br from-purple-500 to-blue-500 flex items-center justify-center text-white text-2xl font-bold">
-                {user.email?.charAt(0).toUpperCase()}
+              <div className="w-16 h-16 rounded-full bg-gradient-to-br from-purple-500 to-blue-500 flex items-center justify-center text-white text-2xl font-bold overflow-hidden border-2 border-white dark:border-gray-800">
+                {user.avatar_url ? <img src={user.avatar_url} className="w-full h-full object-cover" /> :
+                {user.email?.charAt(0).toUpperCase()}</div>}
               </div>
               <div>
                 <h2 className="text-xl font-bold text-gray-800 dark:text-white">{user.full_name || 'No Name'}</h2>
