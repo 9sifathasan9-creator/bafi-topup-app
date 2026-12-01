@@ -88,7 +88,7 @@ const Home = () => {
           {notices.length > 0 && (
             <div className="w-full max-w-md mx-auto mb-4 mt-2 relative">
               <div 
-                className="overflow-hidden rounded-xl border border-purple-500/30 bg-gray-900/60 backdrop-blur-md shadow-lg touch-pan-y"
+                className="overflow-hidden rounded-2xl border border-purple-500/30 bg-gray-900/80 backdrop-blur-xl shadow-2xl touch-pan-y min-h-[120px]"
                 onTouchStart={handleTouchStart}
                 onTouchMove={handleTouchMove}
                 onTouchEnd={handleTouchEnd}
@@ -101,19 +101,19 @@ const Home = () => {
                     <div 
                       key={notice.id} 
                       onClick={() => setSelectedNotice(notice)}
-                      className="w-full flex-shrink-0 p-4 text-left flex gap-3 items-start cursor-pointer hover:bg-white/5 transition"
+                      className="w-full flex-shrink-0 p-5 text-left flex gap-4 items-start cursor-pointer hover:bg-white/5 transition"
                     >
-                      <div className="w-10 h-10 rounded-lg bg-purple-500/20 flex items-center justify-center flex-shrink-0">
-                        <Megaphone className="w-5 h-5 text-purple-400" />
+                      <div className="w-12 h-12 rounded-xl bg-purple-500/20 flex items-center justify-center flex-shrink-0">
+                        <Megaphone className="w-6 h-6 text-purple-400" />
                       </div>
                       <div className="flex-1 min-w-0">
                         <div className="flex items-center gap-1.5 mb-1">
-                          <h3 className="text-sm font-bold text-white line-clamp-1">{notice.title}</h3>
+                          <h3 className="text-base font-bold text-white line-clamp-1">{notice.title}</h3>
                           <span className="flex items-center gap-0.5 bg-red-500/20 text-red-400 text-[8px] font-bold px-1.5 py-0.5 rounded-full flex-shrink-0">
                             <span className="w-1 h-1 bg-red-500 rounded-full animate-pulse"></span> LIVE
                           </span>
                         </div>
-                        <p className="text-xs text-gray-300 line-clamp-2">{notice.content}</p>
+                        <p className="text-sm text-gray-300 line-clamp-2 mt-1">{notice.content}</p>
                       </div>
                       {notice.image_url && (
                         <div className="w-16 h-16 rounded-md overflow-hidden flex-shrink-0 border border-white/10">
@@ -171,7 +171,7 @@ const Home = () => {
         <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm" onClick={() => setSelectedNotice(null)}>
           <div className="bg-gray-900 border border-gray-700 w-full max-w-lg rounded-2xl overflow-hidden shadow-2xl flex flex-col" style={{ maxHeight: '85vh' }} onClick={(e) => e.stopPropagation()}>
             <div className="flex items-center justify-between p-4 border-b border-gray-800 bg-gray-900/50 flex-shrink-0">
-              <h2 className="text-lg font-bold text-white flex items-center gap-2"><Megaphone className="w-5 h-5 text-purple-400" /> Notice</h2>
+              <h2 className="text-lg font-bold text-white flex items-center gap-2"><Megaphone className="w-6 h-6 text-purple-400" /> Notice</h2>
               <button onClick={() => setSelectedNotice(null)} className="p-1.5 text-gray-400 hover:text-white bg-gray-800 rounded-lg"><X className="w-5 h-5" /></button>
             </div>
             <div className="p-5 overflow-y-auto flex-1">
