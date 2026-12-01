@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { ArrowLeft, Camera, LogIn, TrendingUp, Zap, Shield, Image as ImageIcon, ArrowDownLeft, ArrowUpRight } from 'lucide-react';
+import { ArrowLeft, Camera, LogIn, TrendingUp, Shield, Image as ImageIcon, ArrowDownLeft, ArrowUpRight, X } from 'lucide-react';
 import { useLanguage } from '../../context/LanguageContext';
 import { useAuth } from '../../hooks/useAuth';
 import { useWallet } from '../../hooks/useWallet';
@@ -11,6 +11,7 @@ import { formatBDT, formatDateTime } from '../../utils/formatters';
 import { ROUTES } from '../../utils/constants';
 import Card from '../../components/ui/Card';
 import Button from '../../components/ui/Button';
+import Modal from '../../components/ui/Modal';
 import SavedUidsManager from '../../components/profile/SavedUidsManager';
 import LiveOrderTracker from '../../components/profile/LiveOrderTracker';
 import OrderStatus from '../../components/orders/OrderStatus';
@@ -19,16 +20,16 @@ const UserProfile = () => {
   const { t } = useLanguage();
   const navigate = useNavigate();
   const { user, isAuthenticated } = useAuth();
-  const { transactions = [], refresh: refreshWallet } = useWallet();
-  const { orders = [] } = useOrders();
+  const { transactions = [] } = useWallet();
   const { notifySuccess, notifyError } = useNotifications();
   
-  // অ্যাভাটার আপলোডের স্টেট
   const [avatarUrl, setAvatarUrl] = useState(null);
   const [uploading, setUploading] = useState(false);
-  const fileInputRef = useRef(null);
+  const [showAvatarModal, setShowAvatarModal] = useState(false);
+  
+  const galleryInputRef = useRef(null);
+  const cameraInputRef = useRef(null);
 
-  // ৭ দিনের স্ট্যাটস
   const [weeklyStats, setWeeklyStats] = useState({ weekly_deposit: 0, weekly_orders: 0, weekly_spent: 0 });
   const [statsLoading, setStatsLoading] = useState(true);
 
@@ -53,36 +54,25 @@ const UserProfile = () => {
     }
   }, [user, isAuthenticated]);
 
-  const userName = isAuthenticated 
-    ? (user?.user_metadata?.full_name || user?.email?.split('@')[0]) 
-    : 'Guest Player';
-
-  const memberSince = user?.created_at 
-    ? new Date(user.created_at).toLocaleDateString('en-US', { month: 'short', year: 'numeric' })
-    : 'Oct 2026';
-
+  const userName = isAuthenticated ? (user?.user_metadata?.full_name || user?.email?.split('@')[0]) : 'Guest Player';
+  const memberSince = user?.created_at ? new Date(user.created_at).toLocaleDateString('en-US', { month: 'short', year: 'numeric' }) : 'Oct 2026';
   const recentTransactions = transactions.slice(0, 3);
 
-  // অ্যাভাটার আপলোড হ্যান্ডলার
   const handleAvatarUpload = async (event) => {
     try {
       setUploading(true);
-      if (!event.target.files || event.target.files.length === 0) {
-        throw new Error('You must select an image to upload.');
-      }
-
+      setShowAvatarModal(false); // মডাল বন্ধ করা
+      
+      if (!event.target.files || event.target.files.length === 0) throw new Error('No image selected.');
+      
       const file = event.target.files[0];
       const fileExt = file.name.split('.').pop();
-      const filePath = `${user.id}-${Math.random()}.${fileExt}`;
+      const filePath = `${user.id}-${Date.now()}.${fileExt}`;
 
-      // Supabase Storage-এ আপলোড
       let { error: uploadError } = await supabase.storage.from('avatars').upload(filePath, file);
       if (uploadError) throw uploadError;
 
-      // পাবলিক URL নেওয়া
       const { data } = supabase.storage.from('avatars').getPublicUrl(filePath);
-
-      // Database আপডেট
       const { error: updateError } = await supabase.from('profiles').update({ avatar_url: data.publicUrl }).eq('id', user.id);
       if (updateError) throw updateError;
 
@@ -92,6 +82,9 @@ const UserProfile = () => {
       notifyError(error.message);
     } finally {
       setUploading(false);
+      // ইনপুট ফিল্ড রিসেট করা যাতে পরবর্তীবার একই ছবি দিলেও কাজ করে
+      if(galleryInputRef.current) galleryInputRef.current.value = '';
+      if(cameraInputRef.current) cameraInputRef.current.value = '';
     }
   };
 
@@ -99,12 +92,12 @@ const UserProfile = () => {
     <div className="min-h-screen px-4 py-6 bg-[#f3f4f6] dark:bg-gray-900">
       <div className="max-w-3xl mx-auto space-y-4">
         
-        <button onClick={() => navigate(ROUTES.USER_DASHBOARD)} className="text-slate-700 dark:text-white/80 hover:text-purple-600 text-sm inline-flex items-center gap-2 font-medium mb-2">
+        {/* Back Button */}
+        <button onClick={() => navigate(-1)} className="text-slate-700 dark:text-white/80 hover:text-purple-600 text-sm inline-flex items-center gap-2 font-medium mb-2">
           <ArrowLeft className="w-4 h-4" /> Back
         </button>
         <h1 className="text-3xl font-black text-slate-800 dark:text-white mb-4">Account</h1>
 
-        {/* ১. Profile Card */}
         <Card variant="gaming" padding="lg" className="text-center relative bg-white dark:bg-gray-900 border border-gray-100 dark:border-gray-800 shadow-sm">
           <div className="relative w-24 h-24 mx-auto mb-3">
             <div className="w-full h-full rounded-full border-4 border-purple-100 dark:border-gray-800 overflow-hidden bg-gray-50 dark:bg-gray-800 flex items-center justify-center">
@@ -115,25 +108,14 @@ const UserProfile = () => {
               )}
             </div>
             
-            {/* ক্যামেরা বাটন (ইনপুট ফিল্ড ট্রিগার করবে) */}
             {isAuthenticated && (
-              <>
-                <button 
-                  onClick={() => fileInputRef.current?.click()}
-                  disabled={uploading}
-                  className="absolute bottom-0 right-0 w-8 h-8 bg-purple-600 text-white rounded-full flex items-center justify-center border-2 border-white dark:border-gray-900 shadow-md hover:bg-purple-700 transition"
-                >
-                  <Camera className="w-4 h-4" />
-                </button>
-                <input 
-                  type="file" 
-                  accept="image/*" 
-                  capture="environment" // মোবাইলে ক্যামেরা/গ্যালারি অপশন দেবে
-                  ref={fileInputRef} 
-                  onChange={handleAvatarUpload} 
-                  className="hidden" 
-                />
-              </>
+              <button 
+                onClick={() => setShowAvatarModal(true)}
+                disabled={uploading}
+                className="absolute bottom-0 right-0 w-8 h-8 bg-purple-600 text-white rounded-full flex items-center justify-center border-2 border-white dark:border-gray-900 shadow-md hover:bg-purple-700 transition"
+              >
+                <Camera className="w-4 h-4" />
+              </button>
             )}
           </div>
           
@@ -151,47 +133,32 @@ const UserProfile = () => {
           )}
         </Card>
 
-        {/* ২. ৭ দিনের স্ট্যাটস গ্রিড (WalletCard এর মতো) */}
+        {/* Stats */}
         <div className="grid grid-cols-3 gap-3">
           <Card variant="gaming" padding="sm" className="flex flex-col items-center justify-center text-center py-4 bg-white dark:bg-gray-800/80 border-gray-100 dark:border-gray-700">
-            <div className="w-8 h-8 rounded-lg bg-green-100 dark:bg-green-900/30 flex items-center justify-center mb-2">
-              <ArrowDownLeft className="w-4 h-4 text-green-600 dark:text-green-400" />
-            </div>
-            <p className="text-sm sm:text-lg font-black text-gray-800 dark:text-white leading-none mb-1">
-              {statsLoading ? '...' : formatBDT(weeklyStats.weekly_deposit)}
-            </p>
-            <p className="text-[9px] sm:text-[10px] font-medium text-gray-500 dark:text-gray-400">7D Recharge</p>
+            <div className="w-8 h-8 rounded-lg bg-green-100 dark:bg-green-900/30 flex items-center justify-center mb-2"><ArrowDownLeft className="w-4 h-4 text-green-600" /></div>
+            <p className="text-sm sm:text-lg font-black text-gray-800 dark:text-white leading-none mb-1">{statsLoading ? '...' : formatBDT(weeklyStats.weekly_deposit)}</p>
+            <p className="text-[9px] sm:text-[10px] font-medium text-gray-500">7D Recharge</p>
           </Card>
           <Card variant="gaming" padding="sm" className="flex flex-col items-center justify-center text-center py-4 bg-white dark:bg-gray-800/80 border-gray-100 dark:border-gray-700">
-            <div className="w-8 h-8 rounded-lg bg-blue-100 dark:bg-blue-900/30 flex items-center justify-center mb-2">
-              <ArrowUpRight className="w-4 h-4 text-blue-600 dark:text-blue-400" />
-            </div>
-            <p className="text-sm sm:text-lg font-black text-gray-800 dark:text-white leading-none mb-1">
-              {statsLoading ? '...' : weeklyStats.weekly_orders}
-            </p>
-            <p className="text-[9px] sm:text-[10px] font-medium text-gray-500 dark:text-gray-400">7D Orders</p>
+            <div className="w-8 h-8 rounded-lg bg-blue-100 dark:bg-blue-900/30 flex items-center justify-center mb-2"><ArrowUpRight className="w-4 h-4 text-blue-600" /></div>
+            <p className="text-sm sm:text-lg font-black text-gray-800 dark:text-white leading-none mb-1">{statsLoading ? '...' : weeklyStats.weekly_orders}</p>
+            <p className="text-[9px] sm:text-[10px] font-medium text-gray-500">7D Orders</p>
           </Card>
           <Card variant="gaming" padding="sm" className="flex flex-col items-center justify-center text-center py-4 bg-white dark:bg-gray-800/80 border-gray-100 dark:border-gray-700">
-            <div className="w-8 h-8 rounded-lg bg-purple-100 dark:bg-purple-900/30 flex items-center justify-center mb-2">
-              <ArrowUpRight className="w-4 h-4 text-purple-600 dark:text-purple-400" />
-            </div>
-            <p className="text-sm sm:text-lg font-black text-gray-800 dark:text-white leading-none mb-1">
-              {statsLoading ? '...' : formatBDT(weeklyStats.weekly_spent)}
-            </p>
-            <p className="text-[9px] sm:text-[10px] font-medium text-gray-500 dark:text-gray-400">7D Spent</p>
+            <div className="w-8 h-8 rounded-lg bg-purple-100 dark:bg-purple-900/30 flex items-center justify-center mb-2"><ArrowUpRight className="w-4 h-4 text-purple-600" /></div>
+            <p className="text-sm sm:text-lg font-black text-gray-800 dark:text-white leading-none mb-1">{statsLoading ? '...' : formatBDT(weeklyStats.weekly_spent)}</p>
+            <p className="text-[9px] sm:text-[10px] font-medium text-gray-500">7D Spent</p>
           </Card>
         </div>
 
         <LiveOrderTracker />
         <SavedUidsManager />
 
-        {/* ৩. Recent Transactions */}
         <Card variant="gaming" padding="md" className="bg-white dark:bg-gray-900 border border-gray-100 dark:border-gray-800">
           <div className="flex items-center justify-between mb-4">
             <div className="flex items-center gap-2">
-              <div className="w-8 h-8 rounded-lg bg-yellow-100 dark:bg-yellow-900/30 flex items-center justify-center">
-                <TrendingUp className="w-4 h-4 text-yellow-600 dark:text-yellow-400" />
-              </div>
+              <div className="w-8 h-8 rounded-lg bg-yellow-100 dark:bg-yellow-900/30 flex items-center justify-center"><TrendingUp className="w-4 h-4 text-yellow-600" /></div>
               <h3 className="text-sm font-bold text-gray-800 dark:text-white">Transactions</h3>
             </div>
             <button onClick={() => navigate(ROUTES.ORDERS)} className="text-xs font-bold text-purple-600 dark:text-purple-400 hover:underline">View All</button>
@@ -221,6 +188,34 @@ const UserProfile = () => {
         </Card>
 
       </div>
+
+      {/* অ্যাভাটার আপলোড অপশন মডাল */}
+      <Modal isOpen={showAvatarModal} onClose={() => setShowAvatarModal(false)} title="Choose Profile Picture" size="sm">
+        <div className="space-y-4 py-2">
+          <button 
+            onClick={() => cameraInputRef.current?.click()} 
+            className="w-full flex items-center justify-center gap-3 p-4 bg-gray-100 dark:bg-gray-800 rounded-xl hover:bg-gray-200 dark:hover:bg-gray-700 transition"
+          >
+            <Camera className="w-6 h-6 text-purple-600" />
+            <span className="font-bold text-gray-800 dark:text-white">Take Photo</span>
+          </button>
+          
+          <button 
+            onClick={() => galleryInputRef.current?.click()} 
+            className="w-full flex items-center justify-center gap-3 p-4 bg-gray-100 dark:bg-gray-800 rounded-xl hover:bg-gray-200 dark:hover:bg-gray-700 transition"
+          >
+            <ImageIcon className="w-6 h-6 text-blue-600" />
+            <span className="font-bold text-gray-800 dark:text-white">Choose from Gallery</span>
+          </button>
+          
+          {uploading && <p className="text-center text-sm text-purple-600 animate-pulse mt-2">Uploading...</p>}
+          
+          {/* হিডেন ইনপুট ফিল্ড */}
+          <input type="file" accept="image/*" capture="environment" ref={cameraInputRef} onChange={handleAvatarUpload} className="hidden" />
+          <input type="file" accept="image/*" ref={galleryInputRef} onChange={handleAvatarUpload} className="hidden" />
+        </div>
+      </Modal>
+
     </div>
   );
 };
