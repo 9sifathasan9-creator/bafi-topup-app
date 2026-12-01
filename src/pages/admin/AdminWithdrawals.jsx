@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
-import { CheckCircle, XCircle, Send, History, RefreshCw } from 'lucide-react';
+import { CheckCircle, XCircle, Send, History, RefreshCw, ArrowLeft } from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
 import { useNotifications } from '../../hooks/useNotifications';
 import { supabase } from '../../supabaseClient';
 import { formatBDT, formatDateTime } from '../../utils/formatters';
@@ -9,6 +10,7 @@ import Button from '../../components/ui/Button';
 import Tabs, { TabPanel } from '../../components/ui/Tabs';
 
 const AdminWithdrawals = () => {
+  const navigate = useNavigate();
   const { notifySuccess, notifyError } = useNotifications();
   const [requests, setRequests] = useState([]);
   const [history, setHistory] = useState([]);
@@ -66,7 +68,7 @@ const AdminWithdrawals = () => {
   return (
     <div className="space-y-5">
       <div className="flex justify-between items-center">
-        <h1 className="text-2xl font-bold text-white flex items-center gap-2"><Send className="w-6 h-6" /> Manage Withdrawals</h1>
+        <div className="flex items-center gap-3"><button onClick={() => navigate(-1)} className="p-1.5 bg-white/10 hover:bg-white/20 text-white rounded-lg transition"><ArrowLeft className="w-5 h-5" /></button><h1 className="text-2xl font-bold text-white flex items-center gap-2"><Send className="w-6 h-6" /> Manage Withdrawals</h1></div>
         <button onClick={fetchData} className="p-2 bg-white/10 text-white rounded-lg hover:bg-white/20 transition"><RefreshCw className={`w-5 h-5 ${loading ? 'animate-spin' : ''}`} /></button>
       </div>
 
