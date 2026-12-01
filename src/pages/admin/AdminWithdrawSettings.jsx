@@ -1,10 +1,11 @@
 import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { ArrowLeft, Save } from 'lucide-react';
+import { ArrowLeft, Save, Plus } from 'lucide-react';
 import { getSettings, updateSettings } from '../../supabaseClient';
 import { useNotifications } from '../../hooks/useNotifications';
 import Card from '../../components/ui/Card';
 import Button from '../../components/ui/Button';
+import Input from '../../components/ui/Input';
 
 const AdminWithdrawSettings = () => {
   const navigate = useNavigate();
@@ -12,6 +13,7 @@ const AdminWithdrawSettings = () => {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [methods, setMethods] = useState(['bkash', 'nagad', 'rocket']);
+  const [newMethod, setNewMethod] = useState('');
 
   useEffect(() => {
     const load = async () => {
@@ -26,10 +28,18 @@ const AdminWithdrawSettings = () => {
     setMethods(prev => prev.includes(method) ? prev.filter(m => m !== method) : [...prev, method]);
   };
 
+  const handleAddNewMethod = () => {
+    if (!newMethod.trim()) return;
+    const method = newMethod.trim().toLowerCase();
+    if (!methods.includes(method)) setMethods([...methods, method]);
+    setNewMethod('');
+  };
+
   const handleSave = async () => {
     setSaving(true);
     const res = await updateSettings({ withdraw_methods: methods });
-    if (res) notifySuccess('Settings Saved!'); else notifyError('Failed to save');
+    if (res) notifySuccess('Settings Saved Successfully!'); 
+    else notifyError('Failed to save settings.');
     setSaving(false);
   };
 
@@ -37,17 +47,25 @@ const AdminWithdrawSettings = () => {
 
   return (
     <div className="max-w-2xl mx-auto space-y-5">
-      <button onClick={() => navigate('/admin/payment-settings')} className="text-white/80 hover:text-white flex items-center gap-2 mb-4"><ArrowLeft className="w-4 h-4"/> Back</button>
+      <button onClick={() => navigate('/admin/payment-settings')} className="text-white/80 hover:text-white flex items-center gap-2 mb-4 font-medium"><ArrowLeft className="w-4 h-4"/> Back</button>
       <h1 className="text-2xl font-bold text-white mb-4">Withdraw Settings</h1>
 
       <Card variant="gaming" padding="md" className="space-y-4">
-        <h2 className="text-lg font-bold text-white mb-2">Enabled Withdrawal Methods</h2>
-        <div className="flex gap-4">
-          {['bkash', 'nagad', 'rocket'].map(m => (
-            <label key={m} className="flex items-center gap-2 cursor-pointer text-white capitalize">
-              <input type="checkbox" checked={methods.includes(m)} onChange={() => handleToggleMethod(m)} className="w-4 h-4 accent-purple-500" /> {m}
-            </label>
+        <h2 className="text-lg font-bold text-white mb-2">Manage Withdrawal Methods</h2>
+        
+        <div className="flex gap-2">
+          <Input placeholder="Add new method (e.g. paypal)" value={newMethod} onChange={(e) => setNewMethod(e.target.value)} />
+          <Button variant="secondary" onClick={handleAddNewMethod} leftIcon={Plus}>Add</Button>
+        </div>
+
+        <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 mt-4">
+          {methods.map(m => (
+            <div key={m} className="flex items-center justify-between bg-gray-800 p-2 rounded-lg border border-gray-700">
+              <span className="text-white capitalize text-sm">{m}</span>
+              <button onClick={() => handleToggleMethod(m)} className="text-red-500 hover:text-red-400 text-xs font-bold px-2 py-1 bg-red-500/10 rounded">Disable</button>
+            </div>
           ))}
+          {methods.length === 0 && <p className="text-sm text-gray-500 col-span-3">No methods enabled.</p>}
         </div>
       </Card>
 
