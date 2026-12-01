@@ -1,10 +1,12 @@
-import React, { useMemo } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { ArrowLeft, Camera, LogIn, TrendingUp, Zap, Shield } from 'lucide-react';
+import { ArrowLeft, Camera, LogIn, TrendingUp, Zap, Shield, Image as ImageIcon, ArrowDownLeft, ArrowUpRight } from 'lucide-react';
 import { useLanguage } from '../../context/LanguageContext';
 import { useAuth } from '../../hooks/useAuth';
-import { useOrders } from '../../hooks/useOrders';
 import { useWallet } from '../../hooks/useWallet';
+import { useOrders } from '../../hooks/useOrders';
+import { useNotifications } from '../../hooks/useNotifications';
+import { supabase } from '../../supabaseClient';
 import { formatBDT, formatDateTime } from '../../utils/formatters';
 import { ROUTES } from '../../utils/constants';
 import Card from '../../components/ui/Card';
@@ -17,23 +19,81 @@ const UserProfile = () => {
   const { t } = useLanguage();
   const navigate = useNavigate();
   const { user, isAuthenticated } = useAuth();
+  const { transactions = [], refresh: refreshWallet } = useWallet();
   const { orders = [] } = useOrders();
-  const { totalSpent, transactions = [] } = useWallet();
+  const { notifySuccess, notifyError } = useNotifications();
+  
+  // অ্যাভাটার আপলোডের স্টেট
+  const [avatarUrl, setAvatarUrl] = useState(null);
+  const [uploading, setUploading] = useState(false);
+  const fileInputRef = useRef(null);
+
+  // ৭ দিনের স্ট্যাটস
+  const [weeklyStats, setWeeklyStats] = useState({ weekly_deposit: 0, weekly_orders: 0, weekly_spent: 0 });
+  const [statsLoading, setStatsLoading] = useState(true);
+
+  useEffect(() => {
+    const fetchProfile = async () => {
+      if (!user?.id) return;
+      const { data } = await supabase.from('profiles').select('avatar_url').eq('id', user.id).single();
+      if (data?.avatar_url) setAvatarUrl(data.avatar_url);
+    };
+
+    const fetchWeeklyStats = async () => {
+      if (!user?.id) return;
+      setStatsLoading(true);
+      const { data, error } = await supabase.rpc('get_weekly_stats', { p_user_id: user.id });
+      if (!error && data && data.length > 0) setWeeklyStats(data[0]);
+      setStatsLoading(false);
+    };
+
+    if (isAuthenticated) {
+      fetchProfile();
+      fetchWeeklyStats();
+    }
+  }, [user, isAuthenticated]);
 
   const userName = isAuthenticated 
     ? (user?.user_metadata?.full_name || user?.email?.split('@')[0]) 
     : 'Guest Player';
-    
-  const avatarUrl = user?.user_metadata?.avatar_url;
-  
-  // Member Since ফরম্যাট (যেমন: Oct 2026)
+
   const memberSince = user?.created_at 
     ? new Date(user.created_at).toLocaleDateString('en-US', { month: 'short', year: 'numeric' })
     : 'Oct 2026';
 
-  // রিসেন্ট ৩টি ট্রানজেকশন নেওয়া
   const recentTransactions = transactions.slice(0, 3);
-  const orderCount = orders.length;
+
+  // অ্যাভাটার আপলোড হ্যান্ডলার
+  const handleAvatarUpload = async (event) => {
+    try {
+      setUploading(true);
+      if (!event.target.files || event.target.files.length === 0) {
+        throw new Error('You must select an image to upload.');
+      }
+
+      const file = event.target.files[0];
+      const fileExt = file.name.split('.').pop();
+      const filePath = `${user.id}-${Math.random()}.${fileExt}`;
+
+      // Supabase Storage-এ আপলোড
+      let { error: uploadError } = await supabase.storage.from('avatars').upload(filePath, file);
+      if (uploadError) throw uploadError;
+
+      // পাবলিক URL নেওয়া
+      const { data } = supabase.storage.from('avatars').getPublicUrl(filePath);
+
+      // Database আপডেট
+      const { error: updateError } = await supabase.from('profiles').update({ avatar_url: data.publicUrl }).eq('id', user.id);
+      if (updateError) throw updateError;
+
+      setAvatarUrl(data.publicUrl);
+      notifySuccess('Profile picture updated!');
+    } catch (error) {
+      notifyError(error.message);
+    } finally {
+      setUploading(false);
+    }
+  };
 
   return (
     <div className="min-h-screen px-4 py-6 bg-[#f3f4f6] dark:bg-gray-900">
@@ -54,9 +114,27 @@ const UserProfile = () => {
                 <img src="/icon-192.png" alt="Default" className="w-12 h-12 opacity-50" />
               )}
             </div>
-            <button className="absolute bottom-0 right-0 w-8 h-8 bg-purple-600 text-white rounded-full flex items-center justify-center border-2 border-white dark:border-gray-900 shadow-md">
-              <Camera className="w-4 h-4" />
-            </button>
+            
+            {/* ক্যামেরা বাটন (ইনপুট ফিল্ড ট্রিগার করবে) */}
+            {isAuthenticated && (
+              <>
+                <button 
+                  onClick={() => fileInputRef.current?.click()}
+                  disabled={uploading}
+                  className="absolute bottom-0 right-0 w-8 h-8 bg-purple-600 text-white rounded-full flex items-center justify-center border-2 border-white dark:border-gray-900 shadow-md hover:bg-purple-700 transition"
+                >
+                  <Camera className="w-4 h-4" />
+                </button>
+                <input 
+                  type="file" 
+                  accept="image/*" 
+                  capture="environment" // মোবাইলে ক্যামেরা/গ্যালারি অপশন দেবে
+                  ref={fileInputRef} 
+                  onChange={handleAvatarUpload} 
+                  className="hidden" 
+                />
+              </>
+            )}
           </div>
           
           <h2 className="text-xl font-black text-gray-800 dark:text-white">{userName}</h2>
@@ -73,32 +151,41 @@ const UserProfile = () => {
           )}
         </Card>
 
-        {/* ২. Stats Grid */}
-        <div className="grid grid-cols-2 gap-3">
-          <Card variant="gaming" padding="md" className="bg-white dark:bg-gray-900 border border-gray-100 dark:border-gray-800 flex flex-col justify-center">
-            <div className="w-8 h-8 rounded-lg bg-orange-100 dark:bg-orange-900/30 flex items-center justify-center mb-2">
-              <TrendingUp className="w-4 h-4 text-orange-600 dark:text-orange-400" />
+        {/* ২. ৭ দিনের স্ট্যাটস গ্রিড (WalletCard এর মতো) */}
+        <div className="grid grid-cols-3 gap-3">
+          <Card variant="gaming" padding="sm" className="flex flex-col items-center justify-center text-center py-4 bg-white dark:bg-gray-800/80 border-gray-100 dark:border-gray-700">
+            <div className="w-8 h-8 rounded-lg bg-green-100 dark:bg-green-900/30 flex items-center justify-center mb-2">
+              <ArrowDownLeft className="w-4 h-4 text-green-600 dark:text-green-400" />
             </div>
-            <p className="text-xl font-black text-gray-800 dark:text-white">{formatBDT(totalSpent)}</p>
-            <p className="text-[10px] font-medium text-gray-500 uppercase tracking-wider mt-1">Total Spent</p>
+            <p className="text-sm sm:text-lg font-black text-gray-800 dark:text-white leading-none mb-1">
+              {statsLoading ? '...' : formatBDT(weeklyStats.weekly_deposit)}
+            </p>
+            <p className="text-[9px] sm:text-[10px] font-medium text-gray-500 dark:text-gray-400">7D Recharge</p>
           </Card>
-          
-          <Card variant="gaming" padding="md" className="bg-white dark:bg-gray-900 border border-gray-100 dark:border-gray-800 flex flex-col justify-center">
+          <Card variant="gaming" padding="sm" className="flex flex-col items-center justify-center text-center py-4 bg-white dark:bg-gray-800/80 border-gray-100 dark:border-gray-700">
             <div className="w-8 h-8 rounded-lg bg-blue-100 dark:bg-blue-900/30 flex items-center justify-center mb-2">
-              <Zap className="w-4 h-4 text-blue-600 dark:text-blue-400" />
+              <ArrowUpRight className="w-4 h-4 text-blue-600 dark:text-blue-400" />
             </div>
-            <p className="text-xl font-black text-gray-800 dark:text-white">{orderCount}</p>
-            <p className="text-[10px] font-medium text-gray-500 uppercase tracking-wider mt-1">Orders</p>
+            <p className="text-sm sm:text-lg font-black text-gray-800 dark:text-white leading-none mb-1">
+              {statsLoading ? '...' : weeklyStats.weekly_orders}
+            </p>
+            <p className="text-[9px] sm:text-[10px] font-medium text-gray-500 dark:text-gray-400">7D Orders</p>
+          </Card>
+          <Card variant="gaming" padding="sm" className="flex flex-col items-center justify-center text-center py-4 bg-white dark:bg-gray-800/80 border-gray-100 dark:border-gray-700">
+            <div className="w-8 h-8 rounded-lg bg-purple-100 dark:bg-purple-900/30 flex items-center justify-center mb-2">
+              <ArrowUpRight className="w-4 h-4 text-purple-600 dark:text-purple-400" />
+            </div>
+            <p className="text-sm sm:text-lg font-black text-gray-800 dark:text-white leading-none mb-1">
+              {statsLoading ? '...' : formatBDT(weeklyStats.weekly_spent)}
+            </p>
+            <p className="text-[9px] sm:text-[10px] font-medium text-gray-500 dark:text-gray-400">7D Spent</p>
           </Card>
         </div>
 
-        {/* ৩. Live Tracker */}
         <LiveOrderTracker />
-
-        {/* ৪. Saved UIDs */}
         <SavedUidsManager />
 
-        {/* ৫. Recent Transactions */}
+        {/* ৩. Recent Transactions */}
         <Card variant="gaming" padding="md" className="bg-white dark:bg-gray-900 border border-gray-100 dark:border-gray-800">
           <div className="flex items-center justify-between mb-4">
             <div className="flex items-center gap-2">
