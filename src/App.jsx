@@ -102,6 +102,8 @@ function App() {
                   <PWAInstall />
                   <Routes>
                     <Route path="/admin/login" element={<AdminLogin />} />
+                    
+                    {/* Admin Routes */}
                     <Route path="/admin" element={<ProtectedRoute requireAdmin><AdminLayout title="Dashboard"><AdminDashboard /></AdminLayout></ProtectedRoute>} />
                     <Route path="/admin/analytics" element={<ProtectedRoute requireAdmin><AdminLayout title="Analytics"><AdminAnalytics /></AdminLayout></ProtectedRoute>} />
                     <Route path="/admin/games" element={<ProtectedRoute requireAdmin><AdminLayout title="Games"><AdminGames /></AdminLayout></ProtectedRoute>} />
@@ -118,7 +120,13 @@ function App() {
                     <Route path="/admin/roles" element={<ProtectedRoute requireAdmin><AdminLayout title="Roles"><AdminRoles /></AdminLayout></ProtectedRoute>} />
                     <Route path="/admin/backup" element={<ProtectedRoute requireAdmin><AdminLayout title="Backup"><AdminBackup /></AdminLayout></ProtectedRoute>} />
                     <Route path="/admin/settings" element={<ProtectedRoute requireAdmin><AdminLayout title="Settings"><AdminSettings /></AdminLayout></ProtectedRoute>} />
+                    
+                    {/* নতুন পেমেন্ট সেটিংস রাউট */}
+                    <Route path="/admin/payment-settings" element={<ProtectedRoute requireAdmin><AdminLayout title="Payment Settings"><AdminPaymentSettings /></AdminLayout></ProtectedRoute>} />
+                    <Route path="/admin/payment-settings/add" element={<ProtectedRoute requireAdmin><AdminLayout title="Add Money Settings"><AdminAddMoneySettings /></AdminLayout></ProtectedRoute>} />
+                    <Route path="/admin/payment-settings/withdraw" element={<ProtectedRoute requireAdmin><AdminLayout title="Withdraw Settings"><AdminWithdrawSettings /></AdminLayout></ProtectedRoute>} />
 
+                    {/* Public & User Routes */}
                     <Route path="/*" element={
                       <div className="min-h-screen flex flex-col">
                         <Navbar />
