@@ -16,7 +16,7 @@ const Checkout = () => {
   const { t } = useLanguage();
   const navigate = useNavigate();
   const location = useLocation();
-  const { balance, deductForPurchase, refresh: refreshWallet } = useWallet();
+  const { balance, refresh: refreshWallet } = useWallet();
   const { notifySuccess, notifyError } = useNotifications();
   
   const [processing, setProcessing] = useState(false);
@@ -45,16 +45,10 @@ const Checkout = () => {
       const { data: { user } } = await supabase.auth.getUser();
       if (!user) throw new Error('User not found');
 
-      // ১. গেমের নাম বের করা
-      const { data: gameData } = await supabase
-        .from('games')
-        .select('name')
-        .eq('id', gameId)
-        .single();
-
+      const { data: gameData } = await supabase.from('games').select('name').eq('id', gameId).single();
       const gameName = gameData?.name || 'Game';
 
-      // ২. অর্ডার তৈরি
+      // ১. শুধু অর্ডার তৈরি হবে, ব্যালেন্স কাটবে না
       const { data: orderData, error: orderError } = await supabase
         .from('orders')
         .insert({
@@ -72,26 +66,15 @@ const Checkout = () => {
 
       if (orderError) throw new Error(`Order Error: ${orderError.message}`);
 
-      // ৩. ব্যালেন্স কাটা (gameName ও packageName সহ)
-      const deductResult = await deductForPurchase(
-        packageData.price, 
-        orderData.id, 
-        gameName, 
-        packageData.name
-      );
-      
-      if (!deductResult.success) throw new Error(deductResult.error);
-
-      // ৪. UID অটো-সেভ করা
+      // ২. UID অটো-সেভ
       await supabase.from('saved_uids').upsert({
-        user_id: user.id,
-        game_id: gameId,
-        game_name: gameName,
-        player_uid: playerId.trim()
+        user_id: user.id, game_id: gameId, game_name: gameName, player_uid: playerId.trim()
       }, { onConflict: 'user_id, game_id, player_uid' });
 
       await refreshWallet();
-      notifySuccess('Order placed successfully!');
+      
+      // নোটিফিকেশন
+      notifySuccess(t('orderPlacedPending') || 'Order placed! Waiting for admin approval.');
       navigate(ROUTES.ORDERS);
 
     } catch (err) {
@@ -137,7 +120,7 @@ const Checkout = () => {
         </Card>
 
         <Card variant="gaming" padding="md" className="mb-6">
-          <label className="flex items-center gap-3 cursor-pointer p-3 border border-purple-500/30 rounded-lg bg-purple-50 dark:bg-purple-900/20">
+          <label className="flex items-center gap-3 p-3 border border-purple-500/30 rounded-lg bg-purple-50 dark:bg-purple-900/20">
             <ShieldCheck className="w-5 h-5 text-purple-600" />
             <div>
               <p className="text-sm font-bold">Pay from Wallet</p>

@@ -24,7 +24,6 @@ const PackagePage = () => {
 
   const handleContinue = () => {
     if (!selectedPkg) return;
-    // চেকআউট পেজে ডাটা পাঠানো
     navigate('/checkout', { state: { gameId: id, packageData: selectedPkg } });
   };
 
@@ -48,15 +47,17 @@ const PackagePage = () => {
                 <Card 
                   variant="gaming" 
                   padding="md" 
-                  className={`relative flex flex-col items-center justify-center py-6 cursor-pointer border-2 transition-all ${
+                  className={`relative flex flex-col items-center justify-center py-5 cursor-pointer border-2 transition-all ${
                     selectedPkg?.id === pkg.id 
                       ? 'border-purple-500 bg-purple-50 dark:bg-purple-900/20 shadow-lg shadow-purple-500/20' 
                       : 'border-transparent'
                   }`}
                 >
-                  {selectedPkg?.id === pkg.id && (
-                    <CheckCircle className="absolute top-2 right-2 w-5 h-5 text-purple-600" />
-                  )}
+                  {selectedPkg?.id === pkg.id && <CheckCircle className="absolute top-2 right-2 w-5 h-5 text-purple-600" />}
+                  
+                  {/* প্যাকেজের ছবি */}
+                  {pkg.image_url && <img src={pkg.image_url} alt="pkg" className="w-12 h-12 object-cover rounded-md mb-2" />}
+                  
                   <span className="text-3xl font-black text-gray-800 dark:text-white mb-1">{pkg.amount}</span>
                   <span className="text-xs text-gray-500 mb-2">{pkg.name}</span>
                   <span className="text-sm font-bold text-purple-600">{formatBDT(pkg.price)}</span>
@@ -67,7 +68,6 @@ const PackagePage = () => {
         )}
       </div>
 
-      {/* ফিক্সড কন্টিনিউ বাটন */}
       {selectedPkg && (
         <div className="fixed bottom-0 inset-x-0 p-4 bg-white dark:bg-gray-800 border-t border-gray-200 dark:border-gray-700 shadow-2xl animate-slide-up z-50">
           <div className="max-w-3xl mx-auto">

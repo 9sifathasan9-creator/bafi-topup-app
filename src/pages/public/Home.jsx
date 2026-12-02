@@ -88,7 +88,7 @@ const Home = () => {
           {notices.length > 0 && (
             <div className="w-full max-w-md mx-auto mb-4 mt-2 relative">
               <div 
-                className="overflow-hidden rounded-2xl border border-purple-500/30 bg-gray-900/80 backdrop-blur-xl shadow-2xl touch-pan-y min-h-[120px]"
+                className="overflow-hidden rounded-2xl border border-purple-500/30 bg-gray-900/80 backdrop-blur-xl shadow-2xl touch-pan-y min-h-[150px]"
                 onTouchStart={handleTouchStart}
                 onTouchMove={handleTouchMove}
                 onTouchEnd={handleTouchEnd}
@@ -108,12 +108,12 @@ const Home = () => {
                       </div>
                       <div className="flex-1 min-w-0">
                         <div className="flex items-center gap-1.5 mb-1">
-                          <h3 className="text-base font-bold text-white line-clamp-1">{notice.title}</h3>
+                          <h3 className="text-sm font-bold text-white line-clamp-1">{notice.title}</h3>
                           <span className="flex items-center gap-0.5 bg-red-500/20 text-red-400 text-[8px] font-bold px-1.5 py-0.5 rounded-full flex-shrink-0">
                             <span className="w-1 h-1 bg-red-500 rounded-full animate-pulse"></span> LIVE
                           </span>
                         </div>
-                        <p className="text-sm text-gray-300 line-clamp-2 mt-1">{notice.content}</p>
+                        <p className="text-xs text-gray-300 line-clamp-3 mt-1">{notice.content}</p>
                       </div>
                       {notice.image_url && (
                         <div className="w-16 h-16 rounded-md overflow-hidden flex-shrink-0 border border-white/10">

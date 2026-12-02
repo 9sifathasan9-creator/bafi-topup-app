@@ -25,7 +25,7 @@ const AdminGames = () => {
   const fileInputRef = useRef(null);
 
   const [gameForm, setGameForm] = useState({ name: '', icon: '🎮', category: 'action', image_url: '' });
-  const [catForm, setCatForm] = useState({ name: '', icon: '💎', description: '' });
+  const [catForm, setCatForm] = useState({ name: '', icon: '💎', description: '', image_url: '' });
   const [pkgForm, setPkgForm] = useState({ name: '', amount: '', price: '', image_url: '' });
 
   const fetchGames = async () => { setLoading(true); const { data } = await supabase.from('games').select('*').order('created_at', { ascending: false }); setGames(data || []); setLoading(false); };
@@ -39,7 +39,7 @@ const AdminGames = () => {
   const handleOpenModal = (type, item = null) => {
     setModalType(type); setEditing(item); setModalOpen(true);
     if (type === 'game') setGameForm(item || { name: '', icon: '🎮', category: 'action', image_url: '' });
-    if (type === 'category') setCatForm(item || { name: '', icon: '💎', description: '' });
+    if (type === 'category') setCatForm(item || { name: '', icon: '💎', description: '', image_url: '' });
     if (type === 'package') setPkgForm(item || { name: '', amount: '', price: '', image_url: '' });
   };
 
@@ -47,9 +47,10 @@ const AdminGames = () => {
     const file = e.target.files?.[0];
     if (!file) return;
     setUploading(true);
-    const url = await uploadImage(file, 'games');
+    const url = await uploadImage(file, modalType);
     if (url) {
       if (modalType === 'game') setGameForm(prev => ({ ...prev, image_url: url }));
+      if (modalType === 'category') setCatForm(prev => ({ ...prev, image_url: url }));
       if (modalType === 'package') setPkgForm(prev => ({ ...prev, image_url: url }));
     } else notifyError('Upload failed');
     setUploading(false);
@@ -85,11 +86,34 @@ const AdminGames = () => {
     notifySuccess('Deleted');
   };
 
+  const renderGrid = (items, type) => (
+    <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
+      {items.map((item) => (
+        <div key={item.id} className="gaming-card p-4 rounded-xl flex flex-col items-center text-center relative group">
+          {item.image_url ? (
+            <img src={item.image_url} className="w-full h-32 object-cover rounded-lg mb-3" />
+          ) : (
+            <div className="w-full h-32 bg-gray-800 rounded-lg flex items-center justify-center mb-3">
+              <span className="text-4xl">{item.icon || '📦'}</span>
+            </div>
+          )}
+          <h3 className="font-bold text-white text-sm line-clamp-1">{item.name}</h3>
+          <div className="flex gap-2 mt-3">
+            <button onClick={() => handleOpenModal(type, item)} className="p-1.5 text-blue-400 bg-blue-900/20 rounded"><Edit className="w-4 h-4" /></button>
+            <button onClick={() => handleDelete(type, item.id)} className="p-1.5 text-red-400 bg-red-900/20 rounded"><Trash2 className="w-4 h-4" /></button>
+            {type === 'game' && <button onClick={() => { setSelectedGame(item); setView('categories'); }} className="px-2 py-1 bg-purple-600 text-white text-[10px] font-bold rounded">Next</button>}
+            {type === 'category' && <button onClick={() => { setSelectedCategory(item); setView('packages'); }} className="px-2 py-1 bg-purple-600 text-white text-[10px] font-bold rounded">Next</button>}
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+
   return (
     <div className="space-y-4">
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-xl font-bold text-white">Manage Games</h1>
+          <h1 className="text-xl font-bold text-white">Manage {view}</h1>
           <div className="flex items-center gap-1 text-xs text-white/70 mt-1">
             <span className="cursor-pointer hover:text-white" onClick={() => setView('games')}>Games</span>
             {selectedGame && <><ChevronRight className="w-3 h-3" /><span className="cursor-pointer hover:text-white" onClick={() => setView('categories')}>{selectedGame.name}</span></>}
@@ -99,91 +123,40 @@ const AdminGames = () => {
         <Button variant="primary" size="sm" leftIcon={Plus} onClick={() => handleOpenModal(view === 'games' ? 'game' : view === 'categories' ? 'category' : 'package')}>Add</Button>
       </div>
 
-      {view === 'games' && (
-        <div className="space-y-2">
-          {loading ? <p className="text-white text-center">Loading...</p> : games.map((game) => (
-            <Card key={game.id} variant="gaming" padding="sm" className="flex items-center justify-between">
-              <div className="flex items-center gap-3">
-                {game.image_url ? <img src={game.image_url} className="w-10 h-10 rounded object-cover" /> : <span className="text-2xl">{game.icon}</span>}
-                <p className="font-bold text-white text-sm">{game.name}</p>
-              </div>
-              <div className="flex gap-2">
-                <button onClick={() => handleOpenModal('game', game)} className="p-1.5 text-blue-400 bg-blue-900/20 rounded"><Edit className="w-4 h-4" /></button>
-                <button onClick={() => handleDelete('game', game.id)} className="p-1.5 text-red-400 bg-red-900/20 rounded"><Trash2 className="w-4 h-4" /></button>
-                <button onClick={() => { setSelectedGame(game); setView('categories'); }} className="px-3 py-1.5 bg-purple-600 text-white text-xs font-bold rounded">Categories</button>
-              </div>
-            </Card>
-          ))}
-        </div>
-      )}
+      {view === 'categories' && <button onClick={() => { setView('games'); setSelectedGame(null); }} className="text-white text-sm flex items-center gap-1 mb-2"><ChevronLeft className="w-4 h-4" /> Back to Games</button>}
+      {view === 'packages' && <button onClick={() => { setView('categories'); setSelectedCategory(null); }} className="text-white text-sm flex items-center gap-1 mb-2"><ChevronLeft className="w-4 h-4" /> Back to Categories</button>}
 
-      {view === 'categories' && (
-        <div className="space-y-2">
-          <button onClick={() => { setView('games'); setSelectedGame(null); }} className="text-white text-sm flex items-center gap-1 mb-2"><ChevronLeft className="w-4 h-4" /> Back to Games</button>
-          {categories.map((cat) => (
-            <Card key={cat.id} variant="gaming" padding="sm" className="flex items-center justify-between">
-              <div className="flex items-center gap-3"><span className="text-2xl">{cat.icon}</span><p className="font-bold text-white text-sm">{cat.name}</p></div>
-              <div className="flex gap-2">
-                <button onClick={() => handleOpenModal('category', cat)} className="p-1.5 text-blue-400 bg-blue-900/20 rounded"><Edit className="w-4 h-4" /></button>
-                <button onClick={() => handleDelete('category', cat.id)} className="p-1.5 text-red-400 bg-red-900/20 rounded"><Trash2 className="w-4 h-4" /></button>
-                <button onClick={() => { setSelectedCategory(cat); setView('packages'); }} className="px-3 py-1.5 bg-purple-600 text-white text-xs font-bold rounded">Packages</button>
-              </div>
-            </Card>
-          ))}
-        </div>
-      )}
-
-      {view === 'packages' && (
-        <div className="space-y-2">
-          <button onClick={() => { setView('categories'); setSelectedCategory(null); }} className="text-white text-sm flex items-center gap-1 mb-2"><ChevronLeft className="w-4 h-4" /> Back to Categories</button>
-          {packages.map((pkg) => (
-            <Card key={pkg.id} variant="gaming" padding="sm" className="flex items-center justify-between">
-              <div className="flex items-center gap-3">
-                {pkg.image_url ? <img src={pkg.image_url} className="w-8 h-8 rounded object-cover" /> : <Box className="w-6 h-6 text-gray-400" />}
-                <div><p className="font-bold text-white text-sm">{pkg.name} ({pkg.amount})</p><p className="text-xs text-purple-400 font-bold">৳{pkg.price}</p></div>
-              </div>
-              <div className="flex gap-2">
-                <button onClick={() => handleOpenModal('package', pkg)} className="p-1.5 text-blue-400 bg-blue-900/20 rounded"><Edit className="w-4 h-4" /></button>
-                <button onClick={() => handleDelete('package', pkg.id)} className="p-1.5 text-red-400 bg-red-900/20 rounded"><Trash2 className="w-4 h-4" /></button>
-              </div>
-            </Card>
-          ))}
-        </div>
+      {loading ? <p className="text-white text-center">Loading...</p> : (
+        <>
+          {view === 'games' && renderGrid(games, 'game')}
+          {view === 'categories' && renderGrid(categories, 'category')}
+          {view === 'packages' && renderGrid(packages, 'package')}
+        </>
       )}
 
       <Modal isOpen={modalOpen} onClose={() => setModalOpen(false)} title={`${editing ? 'Edit' : 'Add'} ${modalType}`}>
         <div className="space-y-4">
-          {modalType === 'game' && (
-            <>
-              <Input label="Game Name" value={gameForm.name} onChange={(e) => setGameForm({ ...gameForm, name: e.target.value })} />
-              <Input label="Icon (Emoji)" value={gameForm.icon} onChange={(e) => setGameForm({ ...gameForm, icon: e.target.value })} />
-              <div>
-                <label className="block text-sm text-gray-300 mb-1">Game Image</label>
-                <div className="flex gap-2">
-                  <Input value={gameForm.image_url} onChange={(e) => setGameForm({ ...gameForm, image_url: e.target.value })} placeholder="Image URL" />
-                  <Button variant="secondary" onClick={() => fileInputRef.current?.click()} loading={uploading} leftIcon={Upload}>Upload</Button>
-                </div>
-              </div>
-            </>
-          )}
-          {modalType === 'category' && (
-            <>
-              <Input label="Category Name" value={catForm.name} onChange={(e) => setCatForm({ ...catForm, name: e.target.value })} />
-              <Input label="Icon (Emoji)" value={catForm.icon} onChange={(e) => setCatForm({ ...catForm, icon: e.target.value })} />
-            </>
-          )}
+          <Input label="Name" value={modalType === 'game' ? gameForm.name : modalType === 'category' ? catForm.name : pkgForm.name} onChange={(e) => {
+            if(modalType === 'game') setGameForm({...gameForm, name: e.target.value});
+            else if(modalType === 'category') setCatForm({...catForm, name: e.target.value});
+            else setPkgForm({...pkgForm, name: e.target.value});
+          }} />
+          
+          <div>
+            <label className="block text-sm text-gray-300 mb-1">Image</label>
+            <div className="flex gap-2">
+              <Input value={modalType === 'game' ? gameForm.image_url : modalType === 'category' ? catForm.image_url : pkgForm.image_url} onChange={(e) => {
+                if(modalType === 'game') setGameForm({...gameForm, image_url: e.target.value});
+                else if(modalType === 'category') setCatForm({...catForm, image_url: e.target.value});
+                else setPkgForm({...pkgForm, image_url: e.target.value});
+              }} placeholder="Image URL" />
+              <Button variant="secondary" onClick={() => fileInputRef.current?.click()} loading={uploading} leftIcon={Upload}>Upload</Button>
+            </div>
+          </div>
           {modalType === 'package' && (
             <>
-              <Input label="Package Name" value={pkgForm.name} onChange={(e) => setPkgForm({ ...pkgForm, name: e.target.value })} />
               <Input label="Amount" value={pkgForm.amount} onChange={(e) => setPkgForm({ ...pkgForm, amount: e.target.value })} />
               <Input label="Price (BDT)" type="number" value={pkgForm.price} onChange={(e) => setPkgForm({ ...pkgForm, price: e.target.value })} />
-              <div>
-                <label className="block text-sm text-gray-300 mb-1">Package Image</label>
-                <div className="flex gap-2">
-                  <Input value={pkgForm.image_url} onChange={(e) => setPkgForm({ ...pkgForm, image_url: e.target.value })} placeholder="Image URL" />
-                  <Button variant="secondary" onClick={() => fileInputRef.current?.click()} loading={uploading} leftIcon={Upload}>Upload</Button>
-                </div>
-              </div>
             </>
           )}
           <input type="file" accept="image/*" ref={fileInputRef} onChange={handleImageUpload} className="hidden" />

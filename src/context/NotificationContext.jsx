@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useState, useCallback, useRef, useEffect } from 'react';
+import React, { createContext, useContext, useState, useCallback, useEffect } from 'react';
 import { supabase } from '../supabaseClient';
 
 const NotificationContext = createContext();
@@ -10,45 +10,47 @@ export const useNotification = () => {
 };
 
 export const NotificationProvider = ({ children }) => {
-  const [notifications, setNotifications] = useState([]);
-  const timersRef = useRef({});
+  const [notifications, setNotifications] = useState([]); // পার্মানেন্ট নোটিফিকেশন
+  const [toasts, setToasts] = useState([]); // সাময়িক পপ-আপ
+  const [loading, setLoading] = useState(true);
 
-  // ডাটাবেস থেকে নোটিফিকেশন লোড করা
+  // ডাটাবেস থেকে নোটিফিকেশন লোড
   const fetchNotifications = useCallback(async () => {
     const { data: { user } } = await supabase.auth.getUser();
-    if (!user) return;
-    const { data } = await supabase.from('notifications').select('*').eq('user_id', user.id).order('created_at', { ascending: false }).limit(50);
+    if (!user) { setLoading(false); return; }
+    
+    const { data } = await supabase.from('notifications').select('*').eq('user_id', user.id).order('created_at', { ascending: false });
     if (data) setNotifications(data);
+    setLoading(false);
   }, []);
 
-  useEffect(() => { fetchNotifications(); }, [fetchNotifications]);
+  useEffect(() => { 
+    fetchNotifications(); 
+    // চাইলে এখানে Supabase Realtime সাবস্ক্রিপশনও করা যায়
+  }, [fetchNotifications]);
 
-  const addNotification = useCallback(async (message, type = 'info', duration = 4000, title = 'Notice') => {
-    const id = `notif-${Date.now()}`;
-    const newNotif = { id, message, type, title, is_read: false, created_at: new Date().toISOString() };
-    setNotifications((prev) => [newNotif, ...prev]);
+  const addNotification = useCallback(async (message, type = 'info', duration = 4000) => {
+    const id = `toast-${Date.now()}`;
+    
+    // ১. সাময়িক পপ-আপ দেখানো
+    setToasts((prev) => [...prev, { id, message, type }]);
+    setTimeout(() => {
+      setToasts((prev) => prev.filter((t) => t.id !== id));
+    }, duration);
 
-    // ডাটাবেসে সেভ করা
+    // ২. ডাটাবেসে পার্মানেন্ট সেভ করা
     const { data: { user } } = await supabase.auth.getUser();
     if (user) {
-      await supabase.from('notifications').insert({ user_id: user.id, title, message, type });
+      const { data } = await supabase.from('notifications').insert({ 
+        user_id: user.id, message, type, is_read: false 
+      }).select().single();
+      
+      if (data) {
+        setNotifications((prev) => [data, ...prev]);
+      }
     }
-
-    if (duration > 0) {
-      timersRef.current[id] = setTimeout(() => {
-        setNotifications((prev) => prev.filter((n) => n.id !== id));
-      }, duration);
-    }
-    return id;
   }, []);
 
-  const removeNotification = useCallback((id) => setNotifications((prev) => prev.filter((n) => n.id !== id)), []);
-  const showSuccess = useCallback((msg, dur) => addNotification(msg, 'success', dur), [addNotification]);
-  const showError = useCallback((msg, dur) => addNotification(msg, 'error', dur || 5000), [addNotification]);
-  const showWarning = useCallback((msg, dur) => addNotification(msg, 'warning', dur), [addNotification]);
-  const showInfo = useCallback((msg, dur) => addNotification(msg, 'info', dur), [addNotification]);
-
-  // ডাটাবেসে রিড মার্ক করা
   const markAllRead = useCallback(async () => {
     setNotifications((prev) => prev.map((n) => ({ ...n, is_read: true })));
     const { data: { user } } = await supabase.auth.getUser();
@@ -61,8 +63,16 @@ export const NotificationProvider = ({ children }) => {
     if (user) await supabase.from('notifications').delete().eq('user_id', user.id);
   }, []);
 
+  const showSuccess = useCallback((msg, dur) => addNotification(msg, 'success', dur), [addNotification]);
+  const showError = useCallback((msg, dur) => addNotification(msg, 'error', dur || 5000), [addNotification]);
+  const showWarning = useCallback((msg, dur) => addNotification(msg, 'warning', dur), [addNotification]);
+  const showInfo = useCallback((msg, dur) => addNotification(msg, 'info', dur), [addNotification]);
+
   return (
-    <NotificationContext.Provider value={{ notifications, addNotification, removeNotification, showSuccess, showError, showWarning, showInfo, markAllRead, markAsRead: () => {}, clearAll, unreadCount: notifications.filter(n => !n.is_read).length, totalCount: notifications.length, hasUnread: notifications.some(n => !n.is_read) }}>
+    <NotificationContext.Provider value={{ 
+      notifications, toasts, addNotification, showSuccess, showError, showWarning, showInfo, 
+      markAllRead, clearAll, unreadCount: notifications.filter(n => !n.is_read).length 
+    }}>
       {children}
     </NotificationContext.Provider>
   );
