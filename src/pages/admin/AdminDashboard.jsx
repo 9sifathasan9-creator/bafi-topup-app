@@ -14,22 +14,27 @@ const AdminDashboard = () => {
   const { t } = useLanguage();
   const { user } = useAuth();
   const [stats, setStats] = useState({ totalUsers: 0, totalGames: 0, totalOrders: 0, totalTransactions: 0 });
+  const [pending, setPending] = useState({ orders: 0, deposits: 0, withdrawals: 0 });
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     const fetchStats = async () => {
       try {
-        const [usersRes, gamesRes, ordersRes, txRes] = await Promise.all([
+        const [usersRes, gamesRes, ordersRes, txRes, depPending, wdPending, ordPending] = await Promise.all([
           supabase.from('profiles').select('*', { count: 'exact', head: true }),
           supabase.from('games').select('*', { count: 'exact', head: true }),
           supabase.from('orders').select('*', { count: 'exact', head: true }),
           supabase.from('transactions').select('*', { count: 'exact', head: true }),
+          supabase.from('transactions').select('*', { count: 'exact', head: true }).eq('type', 'deposit').eq('status', 'pending'),
+          supabase.from('transactions').select('*', { count: 'exact', head: true }).eq('type', 'withdrawal').eq('status', 'pending'),
+          supabase.from('orders').select('*', { count: 'exact', head: true }).eq('status', 'pending')
         ]);
         setStats({
-          totalUsers: usersRes.count || 0,
-          totalGames: gamesRes.count || 0,
-          totalOrders: ordersRes.count || 0,
-          totalTransactions: txRes.count || 0,
+          totalUsers: usersRes.count || 0, totalGames: gamesRes.count || 0,
+          totalOrders: ordersRes.count || 0, totalTransactions: txRes.count || 0,
+        });
+        setPending({
+          orders: ordPending.count || 0, deposits: depPending.count || 0, withdrawals: wdPending.count || 0
         });
       } catch (err) {} finally { setLoading(false); }
     };
@@ -41,16 +46,13 @@ const AdminDashboard = () => {
     { name: 'Thu', value: 25 }, { name: 'Fri', value: 22 }, { name: 'Sat', value: 30 }, { name: 'Sun', value: 28 },
   ];
 
-  const menuItems = [
-    { id: 'orders', label: 'Manage Orders', icon: ShoppingCart, color: 'text-green-500', path: ROUTES.ADMIN_ORDERS },
-    { id: 'deposits', label: 'Manage Deposits', icon: Wallet, color: 'text-teal-500', path: '/admin/deposits' },
-    { id: 'withdrawals', label: 'Manage Withdrawals', icon: Send, color: 'text-orange-500', path: '/admin/withdrawals' },
-    { id: 'payment_settings', label: 'Add Money & Withdraw Settings', icon: SlidersHorizontal, color: 'text-purple-500', path: '/admin/payment-settings' },
-    { id: 'users', label: 'Manage Users', icon: Users, color: 'text-blue-500', path: ROUTES.ADMIN_USERS },
-    { id: 'games', label: 'Manage Games', icon: Gamepad2, color: 'text-pink-500', path: ROUTES.ADMIN_GAMES },
-    { id: 'notices', label: 'Manage Notices', icon: Bell, color: 'text-yellow-500', path: ROUTES.ADMIN_NOTICES },
-    { id: 'settings', label: 'Site Settings', icon: Settings, color: 'text-gray-500', path: ROUTES.ADMIN_SETTINGS },
-  ];
+  const renderBadge = (count) => (
+    count > 0 ? (
+      <span className="absolute top-2 right-2 flex items-center justify-center min-w-[20px] h-5 px-1.5 bg-red-500 text-white text-[10px] font-bold rounded-full z-10 border border-red-600 shadow-sm animate-pulse">
+        {count > 99 ? '99+' : count}
+      </span>
+    ) : null
+  );
 
   return (
     <div className="space-y-5">
@@ -74,17 +76,57 @@ const AdminDashboard = () => {
       </div>
 
       <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3 mt-6">
-        {menuItems.map((item) => {
-          const Icon = item.icon;
-          return (
-            <Link key={item.id} to={item.path}>
-              <Card variant="gaming" padding="md" hover clickable className="text-center h-full flex flex-col items-center justify-center gap-2 py-5 relative overflow-hidden">
-                <Icon className={`w-8 h-8 ${item.color}`} />
-                <p className="text-[11px] sm:text-xs font-bold text-gray-800 dark:text-white leading-tight">{item.label}</p>
-              </Card>
-            </Link>
-          );
-        })}
+        <Link to={ROUTES.ADMIN_ORDERS}>
+          <Card variant="gaming" padding="md" hover clickable className="text-center h-full flex flex-col items-center justify-center gap-2 py-5 relative overflow-hidden">
+            {renderBadge(pending.orders)}
+            <ShoppingCart className="w-8 h-8 text-green-500" />
+            <p className="text-[11px] sm:text-xs font-bold text-gray-800 dark:text-white leading-tight">Manage Orders</p>
+          </Card>
+        </Link>
+        <Link to="/admin/deposits">
+          <Card variant="gaming" padding="md" hover clickable className="text-center h-full flex flex-col items-center justify-center gap-2 py-5 relative overflow-hidden">
+            {renderBadge(pending.deposits)}
+            <Wallet className="w-8 h-8 text-teal-500" />
+            <p className="text-[11px] sm:text-xs font-bold text-gray-800 dark:text-white leading-tight">Manage Deposits</p>
+          </Card>
+        </Link>
+        <Link to="/admin/withdrawals">
+          <Card variant="gaming" padding="md" hover clickable className="text-center h-full flex flex-col items-center justify-center gap-2 py-5 relative overflow-hidden">
+            {renderBadge(pending.withdrawals)}
+            <Send className="w-8 h-8 text-orange-500" />
+            <p className="text-[11px] sm:text-xs font-bold text-gray-800 dark:text-white leading-tight">Manage Withdrawals</p>
+          </Card>
+        </Link>
+        <Link to="/admin/payment-settings">
+          <Card variant="gaming" padding="md" hover clickable className="text-center h-full flex flex-col items-center justify-center gap-2 py-5 relative overflow-hidden">
+            <SlidersHorizontal className="w-8 h-8 text-purple-500" />
+            <p className="text-[11px] sm:text-xs font-bold text-gray-800 dark:text-white leading-tight">Payment Settings</p>
+          </Card>
+        </Link>
+        <Link to={ROUTES.ADMIN_USERS}>
+          <Card variant="gaming" padding="md" hover clickable className="text-center h-full flex flex-col items-center justify-center gap-2 py-5 relative overflow-hidden">
+            <Users className="w-8 h-8 text-blue-500" />
+            <p className="text-[11px] sm:text-xs font-bold text-gray-800 dark:text-white leading-tight">Manage Users</p>
+          </Card>
+        </Link>
+        <Link to={ROUTES.ADMIN_GAMES}>
+          <Card variant="gaming" padding="md" hover clickable className="text-center h-full flex flex-col items-center justify-center gap-2 py-5 relative overflow-hidden">
+            <Gamepad2 className="w-8 h-8 text-pink-500" />
+            <p className="text-[11px] sm:text-xs font-bold text-gray-800 dark:text-white leading-tight">Manage Games</p>
+          </Card>
+        </Link>
+        <Link to={ROUTES.ADMIN_NOTICES}>
+          <Card variant="gaming" padding="md" hover clickable className="text-center h-full flex flex-col items-center justify-center gap-2 py-5 relative overflow-hidden">
+            <Bell className="w-8 h-8 text-yellow-500" />
+            <p className="text-[11px] sm:text-xs font-bold text-gray-800 dark:text-white leading-tight">Manage Notices</p>
+          </Card>
+        </Link>
+        <Link to={ROUTES.ADMIN_SETTINGS}>
+          <Card variant="gaming" padding="md" hover clickable className="text-center h-full flex flex-col items-center justify-center gap-2 py-5 relative overflow-hidden">
+            <Settings className="w-8 h-8 text-gray-400" />
+            <p className="text-[11px] sm:text-xs font-bold text-gray-800 dark:text-white leading-tight">Site Settings</p>
+          </Card>
+        </Link>
       </div>
     </div>
   );
