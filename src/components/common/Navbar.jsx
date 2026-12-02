@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
-import { Menu, X, User, Shield, LogOut, Wallet, Home, Gamepad2 } from 'lucide-react';
+import { Menu, X, User, Shield, LogOut, Wallet, Home, Gamepad2, Receipt } from 'lucide-react';
 import { useAuth } from '../../hooks/useAuth';
 import { useLanguage } from '../../context/LanguageContext';
 import { useWallet } from '../../hooks/useWallet';
@@ -25,6 +25,15 @@ const Navbar = () => {
 
   const isActive = (path) => location.pathname === path;
 
+  // ডেস্কটপে ৫টি মেইন লিংক
+  const desktopLinks = [
+    { path: ROUTES.HOME, icon: Home, label: t('home') || 'Home' },
+    { path: ROUTES.GAMES, icon: Gamepad2, label: t('topup') || 'Top Up' },
+    { path: ROUTES.WALLET, icon: Wallet, label: t('wallet') || 'Wallet' },
+    { path: ROUTES.ORDERS, icon: Receipt, label: t('transactions') || 'Transactions' },
+    { path: ROUTES.USER_PROFILE, icon: User, label: t('account') || 'Account' },
+  ];
+
   return (
     <nav className="bg-white/90 dark:bg-white/10 backdrop-blur-lg border-b border-gray-200 dark:border-white/20 sticky top-0 z-50 shadow-sm dark:shadow-none">
       <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8">
@@ -34,13 +43,17 @@ const Navbar = () => {
             <span className="text-slate-800 dark:text-white font-bold text-base sm:text-lg">BAFI Topup</span>
           </Link>
 
+          {/* Desktop Links */}
           <div className="hidden md:flex items-center space-x-1">
-            <Link to={ROUTES.HOME} className={`flex items-center gap-1 px-3 py-2 rounded-lg transition ${isActive(ROUTES.HOME) ? 'bg-gray-100 dark:bg-white/20 text-purple-600 dark:text-white font-bold' : 'text-slate-600 dark:text-white/80 hover:text-slate-900 hover:bg-gray-50 dark:hover:text-white dark:hover:bg-white/10'}`}>
-              <Home className="w-4 h-4" /><span>{t('home') || 'Home'}</span>
-            </Link>
-            <Link to={ROUTES.GAMES} className={`flex items-center gap-1 px-3 py-2 rounded-lg transition ${isActive(ROUTES.GAMES) ? 'bg-gray-100 dark:bg-white/20 text-purple-600 dark:text-white font-bold' : 'text-slate-600 dark:text-white/80 hover:text-slate-900 hover:bg-gray-50 dark:hover:text-white dark:hover:bg-white/10'}`}>
-              <Gamepad2 className="w-4 h-4" /><span>{t('games') || 'Games'}</span>
-            </Link>
+            {desktopLinks.map((link) => {
+              const Icon = link.icon;
+              const active = isActive(link.path);
+              return (
+                <Link key={link.path} to={link.path} className={`flex items-center gap-1.5 px-3 py-2 rounded-lg transition ${active ? 'bg-gray-100 dark:bg-white/20 text-purple-600 dark:text-white font-bold' : 'text-slate-600 dark:text-white/80 hover:text-slate-900 hover:bg-gray-50 dark:hover:text-white dark:hover:bg-white/10'}`}>
+                  <Icon className="w-4 h-4" /><span className="text-sm">{link.label}</span>
+                </Link>
+              );
+            })}
           </div>
 
           <div className="flex items-center space-x-1.5 sm:space-x-2">
@@ -55,23 +68,16 @@ const Navbar = () => {
             <LanguageToggle />
             <ThemeToggle />
 
-            <div className="hidden md:flex items-center space-x-1.5 ml-1">
+            <div className="hidden md:flex items-center space-x-1.5 ml-1 border-l border-gray-200 dark:border-gray-700 pl-2">
               {isAuthenticated ? (
                 <>
-                  <Link to={ROUTES.USER_DASHBOARD} className="p-1.5 text-slate-600 dark:text-white/80 hover:text-purple-600 hover:bg-gray-100 dark:hover:text-white dark:hover:bg-white/10 rounded-lg transition" title="Dashboard"><User className="w-5 h-5" /></Link>
-                  {isAdmin && <Link to={ROUTES.ADMIN_DASHBOARD} className="p-1.5 text-slate-600 dark:text-white/80 hover:text-purple-600 hover:bg-gray-100 dark:hover:text-white dark:hover:bg-white/10 rounded-lg transition" title="Admin"><Shield className="w-5 h-5" /></Link>}
-                  <button onClick={handleLogout} className="p-1.5 text-slate-600 dark:text-white/80 hover:text-red-500 hover:bg-gray-100 dark:hover:text-red-400 dark:hover:bg-white/10 rounded-lg transition" title="Logout"><LogOut className="w-5 h-5" /></button>
+                  {isAdmin && <Link to={ROUTES.ADMIN_DASHBOARD} className="p-1.5 text-slate-600 dark:text-white/80 hover:text-purple-600 dark:hover:text-white rounded-lg transition" title="Admin"><Shield className="w-5 h-5" /></Link>}
+                  <button onClick={handleLogout} className="p-1.5 text-slate-600 dark:text-white/80 hover:text-red-500 rounded-lg transition" title="Logout"><LogOut className="w-5 h-5" /></button>
                 </>
               ) : (
                 <Link to={ROUTES.LOGIN} className="px-4 py-1.5 bg-gradient-to-r from-purple-600 to-blue-600 text-white rounded-lg hover:shadow-lg transition text-sm font-medium">{t('login') || 'Login'}</Link>
               )}
             </div>
-
-            {!isAuthenticated && (
-              <Link to={ROUTES.LOGIN} className="md:hidden px-3 py-1.5 bg-gradient-to-r from-purple-600 to-blue-600 text-white text-xs font-bold rounded-lg shadow-sm">
-                {t('login') || 'Login'}
-              </Link>
-            )}
 
             <button onClick={() => setMobileMenuOpen(!mobileMenuOpen)} className="md:hidden p-1.5 text-slate-800 dark:text-white hover:bg-gray-100 dark:hover:bg-white/10 rounded-lg transition">
               {mobileMenuOpen ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}
@@ -80,21 +86,20 @@ const Navbar = () => {
         </div>
       </div>
 
+      {/* Mobile Menu */}
       {mobileMenuOpen && (
         <div className="md:hidden bg-white dark:bg-gray-900/95 backdrop-blur-lg border-t border-gray-200 dark:border-white/20 absolute w-full shadow-2xl">
           <div className="px-4 py-3 space-y-1">
-            <Link to={ROUTES.HOME} onClick={() => setMobileMenuOpen(false)} className="block px-3 py-2 text-slate-700 dark:text-white/90 hover:bg-gray-100 dark:hover:bg-white/10 rounded-lg transition">🏠 {t('home') || 'Home'}</Link>
-            <Link to={ROUTES.GAMES} onClick={() => setMobileMenuOpen(false)} className="block px-3 py-2 text-slate-700 dark:text-white/90 hover:bg-gray-100 dark:hover:bg-white/10 rounded-lg transition">⚡ {t('topup') || 'Top Up'}</Link>
-            <Link to={ROUTES.WALLET} onClick={() => setMobileMenuOpen(false)} className="block px-3 py-2 text-slate-700 dark:text-white/90 hover:bg-gray-100 dark:hover:bg-white/10 rounded-lg transition">💰 {t('wallet') || 'Wallet'}</Link>
-            <Link to={ROUTES.ORDERS} onClick={() => setMobileMenuOpen(false)} className="block px-3 py-2 text-slate-700 dark:text-white/90 hover:bg-gray-100 dark:hover:bg-white/10 rounded-lg transition">🧾 {t('transactions') || 'Transactions'}</Link>
-            <Link to={ROUTES.USER_PROFILE} onClick={() => setMobileMenuOpen(false)} className="block px-3 py-2 text-slate-700 dark:text-white/90 hover:bg-gray-100 dark:hover:bg-white/10 rounded-lg transition">👤 {t('account') || 'Account'}</Link>
-            
-            {isAuthenticated && (
-              <>
-                <div className="h-px bg-gray-200 dark:bg-white/10 my-2"></div>
-                {isAdmin && <Link to={ROUTES.ADMIN_DASHBOARD} onClick={() => setMobileMenuOpen(false)} className="block px-3 py-2 text-orange-500 hover:bg-gray-100 dark:hover:bg-white/10 rounded-lg transition font-bold">🛡️ {t('adminDashboard') || 'Admin Panel'}</Link>}
-                <button onClick={handleLogout} className="w-full text-left px-3 py-2 text-red-500 hover:bg-gray-100 dark:hover:bg-white/10 rounded-lg transition">🚪 {t('logout') || 'Logout'}</button>
-              </>
+            {desktopLinks.map((link) => {
+              const Icon = link.icon;
+              return (
+                <Link key={link.path} to={link.path} onClick={() => setMobileMenuOpen(false)} className="flex items-center gap-3 px-3 py-2 text-slate-700 dark:text-white/90 hover:bg-gray-100 dark:hover:bg-white/10 rounded-lg transition">
+                  <Icon className="w-4 h-4" /> {link.label}
+                </Link>
+              );
+            })}
+            {!isAuthenticated && (
+               <Link to={ROUTES.LOGIN} onClick={() => setMobileMenuOpen(false)} className="block px-3 py-2 text-purple-600 font-bold hover:bg-gray-100 dark:hover:bg-white/10 rounded-lg transition">Login</Link>
             )}
           </div>
         </div>
