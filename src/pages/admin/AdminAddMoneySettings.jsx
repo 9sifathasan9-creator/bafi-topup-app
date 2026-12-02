@@ -1,11 +1,12 @@
 import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { ArrowLeft, Save, Phone, Plus } from 'lucide-react';
+import { ArrowLeft, Save, Phone, Plus, Trash2, Image as ImageIcon } from 'lucide-react';
 import { getSettings, updateSettings } from '../../supabaseClient';
 import { useNotifications } from '../../hooks/useNotifications';
 import Card from '../../components/ui/Card';
 import Button from '../../components/ui/Button';
 import Input from '../../components/ui/Input';
+import Modal from '../../components/ui/Modal';
 
 const AdminAddMoneySettings = () => {
   const navigate = useNavigate();
@@ -13,17 +14,16 @@ const AdminAddMoneySettings = () => {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   
-  const [form, setForm] = useState({ admin_bkash: '', admin_nagad: '', admin_rocket: '', deposit_methods: [] });
-  const [newMethod, setNewMethod] = useState('');
+  const [form, setForm] = useState({ payment_number: '', deposit_methods: [] });
+  const [modalOpen, setModalOpen] = useState(false);
+  const [newMethod, setNewMethod] = useState({ name: '', icon: '💳' });
 
   useEffect(() => {
     const load = async () => {
       const data = await getSettings();
       if (data) {
         setForm({
-          admin_bkash: data.admin_bkash || '',
-          admin_nagad: data.admin_nagad || '',
-          admin_rocket: data.admin_rocket || '',
+          payment_number: data.payment_number || '017XXXXXXXX',
           deposit_methods: data.deposit_methods || ['bkash', 'nagad', 'rocket']
         });
       }
@@ -32,25 +32,24 @@ const AdminAddMoneySettings = () => {
     load();
   }, []);
 
-  const handleToggleMethod = (method) => {
-    setForm(prev => ({
-      ...prev,
-      deposit_methods: prev.deposit_methods.includes(method) ? prev.deposit_methods.filter(m => m !== method) : [...prev.deposit_methods, method]
-    }));
+  const handleAddMethod = () => {
+    if (!newMethod.name.trim()) return;
+    const methodObj = { id: newMethod.name.trim().toLowerCase(), name: newMethod.name.trim(), icon: newMethod.icon };
+    if (!form.deposit_methods.find(m => m.id === methodObj.id)) {
+      setForm(prev => ({ ...prev, deposit_methods: [...prev.deposit_methods, methodObj] }));
+    }
+    setModalOpen(false); setNewMethod({ name: '', icon: '💳' });
   };
 
-  const handleAddNewMethod = () => {
-    if (!newMethod.trim()) return;
-    const method = newMethod.trim().toLowerCase();
-    if (!form.deposit_methods.includes(method)) setForm(prev => ({ ...prev, deposit_methods: [...prev.deposit_methods, method] }));
-    setNewMethod('');
+  const handleRemoveMethod = (id) => {
+    setForm(prev => ({ ...prev, deposit_methods: prev.deposit_methods.filter(m => m.id !== id) }));
   };
 
   const handleSave = async () => {
     setSaving(true);
     const res = await updateSettings(form);
     if (res) notifySuccess('Settings Saved Successfully!'); 
-    else notifyError('Failed to save settings. Check console.');
+    else notifyError('Failed to save settings. Check RLS.');
     setSaving(false);
   };
 
@@ -62,29 +61,41 @@ const AdminAddMoneySettings = () => {
       <h1 className="text-2xl font-bold text-white mb-4">Add Money Settings</h1>
 
       <Card variant="gaming" padding="md" className="space-y-4">
-        <h2 className="text-lg font-bold text-white mb-2">Admin Sender Numbers</h2>
-        <Input label="bKash Number" leftIcon={Phone} value={form.admin_bkash} onChange={(e) => setForm({...form, admin_bkash: e.target.value})} placeholder="017XXXXXXXX" />
-        <Input label="Nagad Number" leftIcon={Phone} value={form.admin_nagad} onChange={(e) => setForm({...form, admin_nagad: e.target.value})} placeholder="017XXXXXXXX" />
-        <Input label="Rocket Number" leftIcon={Phone} value={form.admin_rocket} onChange={(e) => setForm({...form, admin_rocket: e.target.value})} placeholder="017XXXXXXXX1" />
+        <h2 className="text-lg font-bold text-white mb-2">Admin Payment Number</h2>
+        <p className="text-xs text-gray-400 mb-2">This single number will be shown to users for all payment methods.</p>
+        <Input label="bKash/Nagad/Rocket Number" leftIcon={Phone} value={form.payment_number} onChange={(e) => setForm({...form, payment_number: e.target.value})} placeholder="017XXXXXXXX" />
       </Card>
 
       <Card variant="gaming" padding="md" className="space-y-4">
-        <h2 className="text-lg font-bold text-white mb-2">Manage Payment Methods</h2>
-        <div className="flex gap-2">
-          <Input placeholder="Add new (e.g. paypal)" value={newMethod} onChange={(e) => setNewMethod(e.target.value)} />
-          <Button variant="secondary" onClick={handleAddNewMethod} leftIcon={Plus}>Add</Button>
+        <div className="flex items-center justify-between mb-2">
+          <h2 className="text-lg font-bold text-white">Manage Payment Methods</h2>
+          <Button variant="primary" size="sm" leftIcon={Plus} onClick={() => setModalOpen(true)}>Add New</Button>
         </div>
+        
         <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 mt-4">
           {form.deposit_methods.map(m => (
-            <div key={m} className="flex items-center justify-between bg-gray-800 p-2 rounded-lg border border-gray-700">
-              <span className="text-white capitalize text-sm">{m}</span>
-              <button onClick={() => handleToggleMethod(m)} className="text-red-500 hover:text-red-400 text-xs font-bold px-2 py-1 bg-red-500/10 rounded">Disable</button>
+            <div key={m.id} className="relative aspect-square rounded-2xl overflow-hidden border border-white/10 shadow-lg bg-gray-900 group flex flex-col items-center justify-center">
+              <div className="text-4xl mb-2">{m.icon}</div>
+              <span className="text-white font-bold capitalize">{m.name}</span>
+              <button onClick={() => handleRemoveMethod(m.id)} className="absolute top-2 right-2 p-1.5 bg-red-500 text-white rounded-lg opacity-0 group-hover:opacity-100 transition"><Trash2 className="w-4 h-4" /></button>
             </div>
           ))}
+          {form.deposit_methods.length === 0 && <p className="text-sm text-gray-500 col-span-3">No methods added yet.</p>}
         </div>
       </Card>
 
       <Button variant="primary" leftIcon={Save} onClick={handleSave} loading={saving} fullWidth>Save Settings</Button>
+
+      <Modal isOpen={modalOpen} onClose={() => setModalOpen(false)} title="Add Payment Method">
+        <div className="space-y-4">
+          <Input label="Method Name (e.g. bKash, PayPal)" value={newMethod.name} onChange={(e) => setNewMethod({ ...newMethod, name: e.target.value })} />
+          <Input label="Icon / Emoji (e.g. 💳, 💰)" value={newMethod.icon} onChange={(e) => setNewMethod({ ...newMethod, icon: e.target.value })} />
+          <div className="flex gap-3 mt-4">
+            <Button variant="secondary" onClick={() => setModalOpen(false)} fullWidth>Cancel</Button>
+            <Button variant="primary" onClick={handleAddMethod} fullWidth>Add</Button>
+          </div>
+        </div>
+      </Modal>
     </div>
   );
 };
