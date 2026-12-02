@@ -9,6 +9,7 @@ import Button from '../../components/ui/Button';
 import Card from '../../components/ui/Card';
 import Input from '../../components/ui/Input';
 import Modal from '../../components/ui/Modal';
+import ImageCropper from '../../components/ui/ImageCropper';
 
 const AdminNotices = () => {
   const { t } = useLanguage();
@@ -20,6 +21,7 @@ const AdminNotices = () => {
   const [form, setForm] = useState({ title: '', content: '', image_url: '' });
   const [saving, setSaving] = useState(false);
   const [uploading, setUploading] = useState(false);
+  const [cropImageSrc, setCropImageSrc] = useState(null);
   const fileInputRef = useRef(null);
 
   const fetchNotices = async () => {
@@ -31,13 +33,21 @@ const AdminNotices = () => {
   const openAdd = () => { setEditing(null); setForm({ title: '', content: '', image_url: '' }); setModalOpen(true); };
   const openEdit = (notice) => { setEditing(notice); setForm({ title: notice.title || '', content: notice.content || '', image_url: notice.image_url || '' }); setModalOpen(true); };
 
-  const handleImageUpload = async (e) => {
+  const handleFileChange = (e) => {
     const file = e.target.files?.[0];
     if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => setCropImageSrc(reader.result);
+    reader.readAsDataURL(file);
+    e.target.value = null;
+  };
+
+  const handleCroppedImage = async (croppedFile) => {
+    setCropImageSrc(null);
     setUploading(true);
-    const url = await uploadImage(file, 'notices');
-    if (url) setForm(prev => ({ ...prev, image_url: url }));
-    else notifyError('Image upload failed');
+    const url = await uploadImage(croppedFile, 'notices');
+    if (url) { setForm(prev => ({ ...prev, image_url: url })); notifySuccess('Image uploaded'); }
+    else notifyError('Upload failed');
     setUploading(false);
   };
 
@@ -102,7 +112,7 @@ const AdminNotices = () => {
             <div className="flex gap-2">
               <Input value={form.image_url} onChange={(e) => setForm({ ...form, image_url: e.target.value })} placeholder="Image URL" />
               <Button variant="secondary" onClick={() => fileInputRef.current?.click()} loading={uploading} leftIcon={Upload}>Upload</Button>
-              <input type="file" accept="image/*" ref={fileInputRef} onChange={handleImageUpload} className="hidden" />
+              <input type="file" accept="image/*" ref={fileInputRef} onChange={handleFileChange} className="hidden" />
             </div>
             {form.image_url && <img src={form.image_url} alt="Preview" className="h-20 mt-2 rounded-lg object-cover" />}
           </div>
@@ -113,6 +123,7 @@ const AdminNotices = () => {
           </div>
         </div>
       </Modal>
+      {cropImageSrc && <ImageCropper imageSrc={cropImageSrc} onCropDone={handleCroppedImage} onCancel={() => setCropImageSrc(null)} />}
     </div>
   );
 };

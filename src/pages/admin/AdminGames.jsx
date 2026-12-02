@@ -6,6 +6,7 @@ import Button from '../../components/ui/Button';
 import Card from '../../components/ui/Card';
 import Input from '../../components/ui/Input';
 import Modal from '../../components/ui/Modal';
+import ImageCropper from '../../components/ui/ImageCropper';
 
 const AdminGames = () => {
   const { notifySuccess, notifyError } = useNotifications();
@@ -22,6 +23,8 @@ const AdminGames = () => {
   const [editing, setEditing] = useState(null);
   const [saving, setSaving] = useState(false);
   const [uploading, setUploading] = useState(false);
+  const [cropImageSrc, setCropImageSrc] = useState(null);
+  const [cropType, setCropType] = useState(null);
   const fileInputRef = useRef(null);
 
   const [gameForm, setGameForm] = useState({ name: '', icon: '🎮', category: 'action', image_url: '' });
@@ -43,15 +46,24 @@ const AdminGames = () => {
     if (type === 'package') setPkgForm(item || { name: '', amount: '', price: '', image_url: '' });
   };
 
-  const handleImageUpload = async (e) => {
+  const handleFileChange = (e) => {
     const file = e.target.files?.[0];
     if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => { setCropImageSrc(reader.result); setCropType(modalType); };
+    reader.readAsDataURL(file);
+    e.target.value = null;
+  };
+
+  const handleCroppedImage = async (croppedFile) => {
+    setCropImageSrc(null);
     setUploading(true);
-    const url = await uploadImage(file, modalType);
+    const url = await uploadImage(croppedFile, cropType);
     if (url) {
-      if (modalType === 'game') setGameForm(prev => ({ ...prev, image_url: url }));
-      if (modalType === 'category') setCatForm(prev => ({ ...prev, image_url: url }));
-      if (modalType === 'package') setPkgForm(prev => ({ ...prev, image_url: url }));
+      if (cropType === 'game') setGameForm(prev => ({ ...prev, image_url: url }));
+      if (cropType === 'category') setCatForm(prev => ({ ...prev, image_url: url }));
+      if (cropType === 'package') setPkgForm(prev => ({ ...prev, image_url: url }));
+      notifySuccess('Image Uploaded');
     } else notifyError('Upload failed');
     setUploading(false);
   };
@@ -168,13 +180,14 @@ const AdminGames = () => {
               <Input label="Price (BDT)" type="number" value={pkgForm.price} onChange={(e) => setPkgForm({ ...pkgForm, price: e.target.value })} />
             </>
           )}
-          <input type="file" accept="image/*" ref={fileInputRef} onChange={handleImageUpload} className="hidden" />
+          <input type="file" accept="image/*" ref={fileInputRef} onChange={handleFileChange} className="hidden" />
           <div className="flex gap-3 mt-4">
             <Button variant="secondary" onClick={() => setModalOpen(false)} fullWidth>Cancel</Button>
             <Button variant="primary" onClick={handleSave} loading={saving} fullWidth>Save</Button>
           </div>
         </div>
       </Modal>
+      {cropImageSrc && <ImageCropper imageSrc={cropImageSrc} onCropDone={handleCroppedImage} onCancel={() => setCropImageSrc(null)} />}
     </div>
   );
 };
