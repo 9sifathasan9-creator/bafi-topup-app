@@ -24,19 +24,40 @@ const AdminOrders = () => {
     setLoading(true);
     const { data: pending } = await supabase.from('orders').select('*').in('status', ['pending', 'processing']).order('created_at', { ascending: false });
     const { data: hist } = await supabase.from('orders').select('*').in('status', ['completed', 'cancelled', 'failed']).order('created_at', { ascending: false });
-    setOrders(pending || []);
-    setHistory(hist || []);
-    setLoading(false);
+    setOrders(pending || []); setHistory(hist || []); setLoading(false);
   };
 
   useEffect(() => { fetchData(); }, []);
 
-  const handleUpdateStatus = async (orderId, newStatus) => {
+  const handleUpdateStatus = async (orderId, newStatus, userId, amount, gameName) => {
     try {
       if (newStatus === 'completed') {
         const { error } = await supabase.rpc('approve_order', { order_id: orderId });
         if (error) throw error;
-        notifySuccess('Order Completed!');
+        
+        await supabase.from('notifications').insert({
+          user_id: userId,
+          title: 'Order Completed',
+          message: { 
+            en: `Your order for ${gameName} (৳${amount}) has been completed successfully.`, 
+            bn: `আপনার ${gameName} (৳${amount}) অর্ডারটি সফলভাবে সম্পন্ন হয়েছে।` 
+          },
+          is_read: false
+        });
+        notifySuccess('Order Completed & Notified!');
+      } else if (newStatus === 'cancelled') {
+        await supabase.from('orders').update({ status: newStatus }).eq('id', orderId);
+        
+        await supabase.from('notifications').insert({
+          user_id: userId,
+          title: 'Order Cancelled',
+          message: { 
+            en: `Your order for ${gameName} (৳${amount}) was cancelled.`, 
+            bn: `আপনার ${gameName} (৳${amount}) অর্ডারটি বাতিল করা হয়েছে।` 
+          },
+          is_read: false
+        });
+        notifySuccess('Order Cancelled & Notified');
       } else {
         await supabase.from('orders').update({ status: newStatus }).eq('id', orderId);
         notifySuccess(`Status updated to ${newStatus}`);
@@ -94,7 +115,10 @@ const AdminOrders = () => {
   return (
     <div className="space-y-5">
       <div className="flex justify-between items-center">
-        <div className="flex items-center gap-3"><button onClick={() => navigate(-1)} className="p-1.5 bg-white/10 hover:bg-white/20 text-white rounded-lg transition"><ArrowLeft className="w-5 h-5" /></button><h1 className="text-2xl font-bold text-white flex items-center gap-2"><Clock className="w-6 h-6" /> Manage Orders</h1></div>
+        <div className="flex items-center gap-3">
+          <button onClick={() => navigate(-1)} className="p-1.5 bg-white/10 hover:bg-white/20 text-white rounded-lg transition"><ArrowLeft className="w-5 h-5" /></button>
+          <h1 className="text-2xl font-bold text-white flex items-center gap-2"><Clock className="w-6 h-6" /> Manage Orders</h1>
+        </div>
         <button onClick={fetchData} className="p-2 bg-white/10 text-white rounded-lg hover:bg-white/20 transition"><RefreshCw className={`w-5 h-5 ${loading ? 'animate-spin' : ''}`} /></button>
       </div>
 
@@ -123,9 +147,9 @@ const AdminOrders = () => {
               <div className="border-t pt-4">
                 <p className="text-sm font-bold mb-3">Update Status:</p>
                 <div className="grid grid-cols-2 gap-2">
-                  <Button variant="primary" size="sm" leftIcon={Clock} onClick={() => handleUpdateStatus(selectedOrder.id, 'processing')}>Processing</Button>
-                  <Button variant="success" size="sm" leftIcon={CheckCircle} onClick={() => handleUpdateStatus(selectedOrder.id, 'completed')}>Complete</Button>
-                  <Button variant="danger" size="sm" leftIcon={XCircle} onClick={() => handleUpdateStatus(selectedOrder.id, 'cancelled')}>Cancel</Button>
+                  <Button variant="primary" size="sm" leftIcon={Clock} onClick={() => handleUpdateStatus(selectedOrder.id, 'processing', selectedOrder.user_id, selectedOrder.amount, selectedOrder.game_name)}>Processing</Button>
+                  <Button variant="success" size="sm" leftIcon={CheckCircle} onClick={() => handleUpdateStatus(selectedOrder.id, 'completed', selectedOrder.user_id, selectedOrder.amount, selectedOrder.game_name)}>Complete</Button>
+                  <Button variant="danger" size="sm" leftIcon={XCircle} onClick={() => handleUpdateStatus(selectedOrder.id, 'cancelled', selectedOrder.user_id, selectedOrder.amount, selectedOrder.game_name)}>Cancel</Button>
                 </div>
               </div>
             )}

@@ -1,7 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Users, Gamepad2, ShoppingCart, CreditCard, Bell, Settings, Send, Wallet, SlidersHorizontal } from 'lucide-react';
-import { useLanguage } from '../../context/LanguageContext';
+import { Users, Gamepad2, ShoppingCart, CreditCard, Bell, Settings, Send, Wallet, SlidersHorizontal, MessageCircle } from 'lucide-react';
 import { useAuth } from '../../hooks/useAuth';
 import { supabase } from '../../supabaseClient';
 import { ROUTES } from '../../utils/constants';
@@ -11,7 +10,6 @@ import RevenueChart from '../../components/admin/RevenueChart';
 import Card from '../../components/ui/Card';
 
 const AdminDashboard = () => {
-  const { t } = useLanguage();
   const { user } = useAuth();
   const [stats, setStats] = useState({ totalUsers: 0, totalGames: 0, totalOrders: 0, totalTransactions: 0 });
   const [pending, setPending] = useState({ orders: 0, deposits: 0, withdrawals: 0 });
@@ -29,28 +27,18 @@ const AdminDashboard = () => {
           supabase.from('transactions').select('*', { count: 'exact', head: true }).eq('type', 'withdrawal').eq('status', 'pending'),
           supabase.from('orders').select('*', { count: 'exact', head: true }).eq('status', 'pending')
         ]);
-        setStats({
-          totalUsers: usersRes.count || 0, totalGames: gamesRes.count || 0,
-          totalOrders: ordersRes.count || 0, totalTransactions: txRes.count || 0,
-        });
-        setPending({
-          orders: ordPending.count || 0, deposits: depPending.count || 0, withdrawals: wdPending.count || 0
-        });
+        setStats({ totalUsers: usersRes.count || 0, totalGames: gamesRes.count || 0, totalOrders: ordersRes.count || 0, totalTransactions: txRes.count || 0 });
+        setPending({ orders: ordPending.count || 0, deposits: depPending.count || 0, withdrawals: wdPending.count || 0 });
       } catch (err) {} finally { setLoading(false); }
     };
     fetchStats();
   }, []);
 
-  const chartData = [
-    { name: 'Mon', value: 12 }, { name: 'Tue', value: 19 }, { name: 'Wed', value: 14 },
-    { name: 'Thu', value: 25 }, { name: 'Fri', value: 22 }, { name: 'Sat', value: 30 }, { name: 'Sun', value: 28 },
-  ];
+  const chartData = [{ name: 'Mon', value: 12 }, { name: 'Tue', value: 19 }, { name: 'Wed', value: 14 }, { name: 'Thu', value: 25 }, { name: 'Fri', value: 22 }, { name: 'Sat', value: 30 }, { name: 'Sun', value: 28 }];
 
   const renderBadge = (count) => (
     count > 0 ? (
-      <span className="absolute top-2 right-2 flex items-center justify-center min-w-[20px] h-5 px-1.5 bg-red-500 text-white text-[10px] font-bold rounded-full z-10 border border-red-600 shadow-sm animate-pulse">
-        {count > 99 ? '99+' : count}
-      </span>
+      <span className="absolute top-2 right-2 flex items-center justify-center min-w-[20px] h-5 px-1.5 bg-red-500 text-white text-[10px] font-bold rounded-full z-10 border border-red-600 shadow-sm animate-pulse">{count > 99 ? '99+' : count}</span>
     ) : null
   );
 
@@ -76,57 +64,15 @@ const AdminDashboard = () => {
       </div>
 
       <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3 mt-6">
-        <Link to={ROUTES.ADMIN_ORDERS}>
-          <Card variant="gaming" padding="md" hover clickable className="text-center h-full flex flex-col items-center justify-center gap-2 py-5 relative overflow-hidden">
-            {renderBadge(pending.orders)}
-            <ShoppingCart className="w-8 h-8 text-green-500" />
-            <p className="text-[11px] sm:text-xs font-bold text-gray-800 dark:text-white leading-tight">Manage Orders</p>
-          </Card>
-        </Link>
-        <Link to="/admin/deposits">
-          <Card variant="gaming" padding="md" hover clickable className="text-center h-full flex flex-col items-center justify-center gap-2 py-5 relative overflow-hidden">
-            {renderBadge(pending.deposits)}
-            <Wallet className="w-8 h-8 text-teal-500" />
-            <p className="text-[11px] sm:text-xs font-bold text-gray-800 dark:text-white leading-tight">Manage Deposits</p>
-          </Card>
-        </Link>
-        <Link to="/admin/withdrawals">
-          <Card variant="gaming" padding="md" hover clickable className="text-center h-full flex flex-col items-center justify-center gap-2 py-5 relative overflow-hidden">
-            {renderBadge(pending.withdrawals)}
-            <Send className="w-8 h-8 text-orange-500" />
-            <p className="text-[11px] sm:text-xs font-bold text-gray-800 dark:text-white leading-tight">Manage Withdrawals</p>
-          </Card>
-        </Link>
-        <Link to="/admin/payment-settings">
-          <Card variant="gaming" padding="md" hover clickable className="text-center h-full flex flex-col items-center justify-center gap-2 py-5 relative overflow-hidden">
-            <SlidersHorizontal className="w-8 h-8 text-purple-500" />
-            <p className="text-[11px] sm:text-xs font-bold text-gray-800 dark:text-white leading-tight">Payment Settings</p>
-          </Card>
-        </Link>
-        <Link to={ROUTES.ADMIN_USERS}>
-          <Card variant="gaming" padding="md" hover clickable className="text-center h-full flex flex-col items-center justify-center gap-2 py-5 relative overflow-hidden">
-            <Users className="w-8 h-8 text-blue-500" />
-            <p className="text-[11px] sm:text-xs font-bold text-gray-800 dark:text-white leading-tight">Manage Users</p>
-          </Card>
-        </Link>
-        <Link to={ROUTES.ADMIN_GAMES}>
-          <Card variant="gaming" padding="md" hover clickable className="text-center h-full flex flex-col items-center justify-center gap-2 py-5 relative overflow-hidden">
-            <Gamepad2 className="w-8 h-8 text-pink-500" />
-            <p className="text-[11px] sm:text-xs font-bold text-gray-800 dark:text-white leading-tight">Manage Games</p>
-          </Card>
-        </Link>
-        <Link to={ROUTES.ADMIN_NOTICES}>
-          <Card variant="gaming" padding="md" hover clickable className="text-center h-full flex flex-col items-center justify-center gap-2 py-5 relative overflow-hidden">
-            <Bell className="w-8 h-8 text-yellow-500" />
-            <p className="text-[11px] sm:text-xs font-bold text-gray-800 dark:text-white leading-tight">Manage Notices</p>
-          </Card>
-        </Link>
-        <Link to={ROUTES.ADMIN_SETTINGS}>
-          <Card variant="gaming" padding="md" hover clickable className="text-center h-full flex flex-col items-center justify-center gap-2 py-5 relative overflow-hidden">
-            <Settings className="w-8 h-8 text-gray-400" />
-            <p className="text-[11px] sm:text-xs font-bold text-gray-800 dark:text-white leading-tight">Site Settings</p>
-          </Card>
-        </Link>
+        <Link to={ROUTES.ADMIN_ORDERS}><Card variant="gaming" padding="md" hover clickable className="text-center h-full flex flex-col items-center justify-center gap-2 py-5 relative overflow-hidden">{renderBadge(pending.orders)}<ShoppingCart className="w-8 h-8 text-green-500" /><p className="text-[11px] sm:text-xs font-bold text-gray-800 dark:text-white leading-tight">Manage Orders</p></Card></Link>
+        <Link to="/admin/deposits"><Card variant="gaming" padding="md" hover clickable className="text-center h-full flex flex-col items-center justify-center gap-2 py-5 relative overflow-hidden">{renderBadge(pending.deposits)}<Wallet className="w-8 h-8 text-teal-500" /><p className="text-[11px] sm:text-xs font-bold text-gray-800 dark:text-white leading-tight">Manage Deposits</p></Card></Link>
+        <Link to="/admin/withdrawals"><Card variant="gaming" padding="md" hover clickable className="text-center h-full flex flex-col items-center justify-center gap-2 py-5 relative overflow-hidden">{renderBadge(pending.withdrawals)}<Send className="w-8 h-8 text-orange-500" /><p className="text-[11px] sm:text-xs font-bold text-gray-800 dark:text-white leading-tight">Manage Withdrawals</p></Card></Link>
+        <Link to="/admin/payment-settings"><Card variant="gaming" padding="md" hover clickable className="text-center h-full flex flex-col items-center justify-center gap-2 py-5 relative overflow-hidden"><SlidersHorizontal className="w-8 h-8 text-purple-500" /><p className="text-[11px] sm:text-xs font-bold text-gray-800 dark:text-white leading-tight">Payment Settings</p></Card></Link>
+        <Link to="/admin/send-notification"><Card variant="gaming" padding="md" hover clickable className="text-center h-full flex flex-col items-center justify-center gap-2 py-5 relative overflow-hidden"><MessageCircle className="w-8 h-8 text-indigo-500" /><p className="text-[11px] sm:text-xs font-bold text-gray-800 dark:text-white leading-tight">Send Notification</p></Card></Link>
+        <Link to={ROUTES.ADMIN_USERS}><Card variant="gaming" padding="md" hover clickable className="text-center h-full flex flex-col items-center justify-center gap-2 py-5 relative overflow-hidden"><Users className="w-8 h-8 text-blue-500" /><p className="text-[11px] sm:text-xs font-bold text-gray-800 dark:text-white leading-tight">Manage Users</p></Card></Link>
+        <Link to={ROUTES.ADMIN_GAMES}><Card variant="gaming" padding="md" hover clickable className="text-center h-full flex flex-col items-center justify-center gap-2 py-5 relative overflow-hidden"><Gamepad2 className="w-8 h-8 text-pink-500" /><p className="text-[11px] sm:text-xs font-bold text-gray-800 dark:text-white leading-tight">Manage Games</p></Card></Link>
+        <Link to={ROUTES.ADMIN_NOTICES}><Card variant="gaming" padding="md" hover clickable className="text-center h-full flex flex-col items-center justify-center gap-2 py-5 relative overflow-hidden"><Bell className="w-8 h-8 text-yellow-500" /><p className="text-[11px] sm:text-xs font-bold text-gray-800 dark:text-white leading-tight">Manage Notice Board</p></Card></Link>
+        <Link to={ROUTES.ADMIN_SETTINGS}><Card variant="gaming" padding="md" hover clickable className="text-center h-full flex flex-col items-center justify-center gap-2 py-5 relative overflow-hidden"><Settings className="w-8 h-8 text-gray-400" /><p className="text-[11px] sm:text-xs font-bold text-gray-800 dark:text-white leading-tight">Site Settings</p></Card></Link>
       </div>
     </div>
   );

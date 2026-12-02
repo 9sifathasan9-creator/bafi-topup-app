@@ -24,26 +24,46 @@ const AdminDeposits = () => {
     setLoading(true);
     const { data: pending } = await supabase.from('transactions').select('*').eq('type', 'deposit').eq('status', 'pending').order('created_at', { ascending: false });
     const { data: hist } = await supabase.from('transactions').select('*').eq('type', 'deposit').neq('status', 'pending').order('created_at', { ascending: false });
-    setRequests(pending || []);
-    setHistory(hist || []);
-    setLoading(false);
+    setRequests(pending || []); setHistory(hist || []); setLoading(false);
   };
 
   useEffect(() => { fetchData(); }, []);
 
-  const handleApprove = async (txId) => {
+  const handleApprove = async (txId, userId, amount) => {
     try {
       const { error } = await supabase.rpc('approve_deposit', { tx_id: txId });
       if (error) throw error;
-      notifySuccess('Deposit Approved!');
+      
+      // নোটিফিকেশন পাঠানো
+      await supabase.from('notifications').insert({
+        user_id: userId,
+        title: 'Deposit Approved',
+        message: { 
+          en: `Your deposit of ৳${amount} has been approved and added to your wallet.`, 
+          bn: `আপনার ৳${amount} ডিপোজিট অ্যাপ্রুভ হয়েছে এবং ওয়ালেটে যোগ করা হয়েছে।` 
+        },
+        is_read: false
+      });
+
+      notifySuccess('Deposit Approved & Notified!');
       setSelectedTx(null); fetchData();
     } catch (err) { notifyError(err.message); }
   };
 
-  const handleReject = async (id) => {
+  const handleReject = async (id, userId, amount) => {
     await supabase.from('transactions').update({ status: 'failed' }).eq('id', id);
-    notifySuccess('Deposit Rejected');
-    setSelectedTx(null); fetchData();
+    
+    await supabase.from('notifications').insert({
+      user_id: userId,
+      title: 'Deposit Rejected',
+      message: { 
+        en: `Your deposit request of ৳${amount} was rejected. Please contact support.`, 
+        bn: `আপনার ৳${amount} ডিপোজিট রিকোয়েস্টটি বাতিল করা হয়েছে। সাপোর্টে যোগাযোগ করুন।` 
+      },
+      is_read: false
+    });
+
+    notifySuccess('Deposit Rejected & Notified'); setSelectedTx(null); fetchData();
   };
 
   const handleCopy = (text, field) => { doCopy(text); setCopiedField(field); setTimeout(() => setCopiedField(''), 2000); };
@@ -70,8 +90,8 @@ const AdminDeposits = () => {
       <div className="flex flex-col items-end justify-between">
         <p className="text-xl font-black text-green-400">{formatBDT(tx.amount)}</p>
         <div className="flex gap-2 mt-3 md:mt-0">
-          {isPending && <Button variant="success" size="sm" leftIcon={CheckCircle} onClick={() => handleApprove(tx.id)}>Approve</Button>}
-          {isPending && <Button variant="danger" size="sm" leftIcon={XCircle} onClick={() => handleReject(tx.id)}>Reject</Button>}
+          {isPending && <Button variant="success" size="sm" leftIcon={CheckCircle} onClick={() => handleApprove(tx.id, tx.user_id, tx.amount)}>Approve</Button>}
+          {isPending && <Button variant="danger" size="sm" leftIcon={XCircle} onClick={() => handleReject(tx.id, tx.user_id, tx.amount)}>Reject</Button>}
           <Button variant="secondary" size="sm" leftIcon={Eye} onClick={() => setSelectedTx(tx)}>Details</Button>
         </div>
       </div>
@@ -81,7 +101,10 @@ const AdminDeposits = () => {
   return (
     <div className="space-y-5">
       <div className="flex justify-between items-center">
-        <div className="flex items-center gap-3"><button onClick={() => navigate(-1)} className="p-1.5 bg-white/10 hover:bg-white/20 text-white rounded-lg transition"><ArrowLeft className="w-5 h-5" /></button><h1 className="text-2xl font-bold text-white flex items-center gap-2"><Wallet className="w-6 h-6" /> Manage Deposits</h1></div>
+        <div className="flex items-center gap-3">
+          <button onClick={() => navigate(-1)} className="p-1.5 bg-white/10 hover:bg-white/20 text-white rounded-lg transition"><ArrowLeft className="w-5 h-5" /></button>
+          <h1 className="text-2xl font-bold text-white flex items-center gap-2"><Wallet className="w-6 h-6" /> Manage Deposits</h1>
+        </div>
         <button onClick={fetchData} className="p-2 bg-white/10 text-white rounded-lg hover:bg-white/20 transition"><RefreshCw className={`w-5 h-5 ${loading ? 'animate-spin' : ''}`} /></button>
       </div>
 
