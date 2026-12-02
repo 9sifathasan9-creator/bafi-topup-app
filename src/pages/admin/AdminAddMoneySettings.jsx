@@ -13,10 +13,7 @@ const AdminAddMoneySettings = () => {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   
-  const [form, setForm] = useState({
-    admin_bkash: '', admin_nagad: '', admin_rocket: '',
-    deposit_methods: []
-  });
+  const [form, setForm] = useState({ admin_bkash: '', admin_nagad: '', admin_rocket: '', deposit_methods: [] });
   const [newMethod, setNewMethod] = useState('');
 
   useEffect(() => {
@@ -38,29 +35,22 @@ const AdminAddMoneySettings = () => {
   const handleToggleMethod = (method) => {
     setForm(prev => ({
       ...prev,
-      deposit_methods: prev.deposit_methods.includes(method) 
-        ? prev.deposit_methods.filter(m => m !== method)
-        : [...prev.deposit_methods, method]
+      deposit_methods: prev.deposit_methods.includes(method) ? prev.deposit_methods.filter(m => m !== method) : [...prev.deposit_methods, method]
     }));
   };
 
   const handleAddNewMethod = () => {
     if (!newMethod.trim()) return;
     const method = newMethod.trim().toLowerCase();
-    if (!form.deposit_methods.includes(method)) {
-      setForm(prev => ({ ...prev, deposit_methods: [...prev.deposit_methods, method] }));
-    }
+    if (!form.deposit_methods.includes(method)) setForm(prev => ({ ...prev, deposit_methods: [...prev.deposit_methods, method] }));
     setNewMethod('');
   };
 
   const handleSave = async () => {
     setSaving(true);
     const res = await updateSettings(form);
-    if (res) {
-      notifySuccess('Settings Saved Successfully!');
-    } else {
-      notifyError('Failed to save settings. Please try again.');
-    }
+    if (res) notifySuccess('Settings Saved Successfully!'); 
+    else notifyError('Failed to save settings. Check console.');
     setSaving(false);
   };
 
@@ -80,13 +70,10 @@ const AdminAddMoneySettings = () => {
 
       <Card variant="gaming" padding="md" className="space-y-4">
         <h2 className="text-lg font-bold text-white mb-2">Manage Payment Methods</h2>
-        
-        {/* নতুন মেথড অ্যাড করা */}
         <div className="flex gap-2">
-          <Input placeholder="Add new method (e.g. paypal)" value={newMethod} onChange={(e) => setNewMethod(e.target.value)} />
+          <Input placeholder="Add new (e.g. paypal)" value={newMethod} onChange={(e) => setNewMethod(e.target.value)} />
           <Button variant="secondary" onClick={handleAddNewMethod} leftIcon={Plus}>Add</Button>
         </div>
-
         <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 mt-4">
           {form.deposit_methods.map(m => (
             <div key={m} className="flex items-center justify-between bg-gray-800 p-2 rounded-lg border border-gray-700">
@@ -94,7 +81,6 @@ const AdminAddMoneySettings = () => {
               <button onClick={() => handleToggleMethod(m)} className="text-red-500 hover:text-red-400 text-xs font-bold px-2 py-1 bg-red-500/10 rounded">Disable</button>
             </div>
           ))}
-          {form.deposit_methods.length === 0 && <p className="text-sm text-gray-500 col-span-3">No methods enabled.</p>}
         </div>
       </Card>
 

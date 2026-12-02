@@ -52,12 +52,10 @@ const AdminWithdrawSettings = () => {
 
       <Card variant="gaming" padding="md" className="space-y-4">
         <h2 className="text-lg font-bold text-white mb-2">Manage Withdrawal Methods</h2>
-        
         <div className="flex gap-2">
-          <Input placeholder="Add new method (e.g. paypal)" value={newMethod} onChange={(e) => setNewMethod(e.target.value)} />
+          <Input placeholder="Add new (e.g. paypal)" value={newMethod} onChange={(e) => setNewMethod(e.target.value)} />
           <Button variant="secondary" onClick={handleAddNewMethod} leftIcon={Plus}>Add</Button>
         </div>
-
         <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 mt-4">
           {methods.map(m => (
             <div key={m} className="flex items-center justify-between bg-gray-800 p-2 rounded-lg border border-gray-700">
@@ -65,7 +63,6 @@ const AdminWithdrawSettings = () => {
               <button onClick={() => handleToggleMethod(m)} className="text-red-500 hover:text-red-400 text-xs font-bold px-2 py-1 bg-red-500/10 rounded">Disable</button>
             </div>
           ))}
-          {methods.length === 0 && <p className="text-sm text-gray-500 col-span-3">No methods enabled.</p>}
         </div>
       </Card>
 
