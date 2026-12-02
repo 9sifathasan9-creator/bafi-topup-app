@@ -22,7 +22,7 @@ export const NotificationProvider = ({ children }) => {
 
   useEffect(() => { 
     fetchNotifications(); 
-    const interval = setInterval(fetchNotifications, 30000); // প্রতি ৩০ সেকেন্ডে চেক করবে
+    const interval = setInterval(fetchNotifications, 15000); // ১৫ সেকেন্ড পর পর চেক করবে
     return () => clearInterval(interval);
   }, [fetchNotifications]);
 
@@ -33,10 +33,13 @@ export const NotificationProvider = ({ children }) => {
 
     const { data: { user } } = await supabase.auth.getUser();
     if (user) {
-      const { data } = await supabase.from('notifications').insert({ 
+      const { data, error } = await supabase.from('notifications').insert({ 
         user_id: user.id, message, type, is_read: false 
       }).select().single();
-      if (data) setNotifications((prev) => [data, ...prev]);
+      
+      if (!error && data) {
+        setNotifications((prev) => [data, ...prev]);
+      }
     }
   }, []);
 
