@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { Plus, Edit, Trash2, ChevronRight, ChevronLeft, Upload, Box } from 'lucide-react';
+import { Plus, Edit, Trash2, ChevronRight, ChevronLeft, Upload } from 'lucide-react';
 import { useNotifications } from '../../hooks/useNotifications';
 import { supabase, uploadImage } from '../../supabaseClient';
 import Button from '../../components/ui/Button';
@@ -87,23 +87,32 @@ const AdminGames = () => {
   };
 
   const renderGrid = (items, type) => (
-    <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
+    <div className="grid grid-cols-2 gap-3">
       {items.map((item) => (
-        <div key={item.id} className="gaming-card p-4 rounded-xl flex flex-col items-center text-center relative group">
+        <div key={item.id} className="relative aspect-[3/4] rounded-2xl overflow-hidden border border-white/10 shadow-lg bg-gray-900 group">
           {item.image_url ? (
-            <img src={item.image_url} className="w-full h-32 object-cover rounded-lg mb-3" />
+            <img src={item.image_url} alt={item.name} className="absolute inset-0 w-full h-full object-cover" />
           ) : (
-            <div className="w-full h-32 bg-gray-800 rounded-lg flex items-center justify-center mb-3">
-              <span className="text-4xl">{item.icon || '📦'}</span>
+            <div className="absolute inset-0 flex items-center justify-center bg-gradient-to-br from-purple-900/60 to-gray-900">
+              <span className="text-5xl opacity-50">{item.icon || '📦'}</span>
             </div>
           )}
-          <h3 className="font-bold text-white text-sm line-clamp-1">{item.name}</h3>
-          <div className="flex gap-2 mt-3">
-            <button onClick={() => handleOpenModal(type, item)} className="p-1.5 text-blue-400 bg-blue-900/20 rounded"><Edit className="w-4 h-4" /></button>
-            <button onClick={() => handleDelete(type, item.id)} className="p-1.5 text-red-400 bg-red-900/20 rounded"><Trash2 className="w-4 h-4" /></button>
-            {type === 'game' && <button onClick={() => { setSelectedGame(item); setView('categories'); }} className="px-2 py-1 bg-purple-600 text-white text-[10px] font-bold rounded">Next</button>}
-            {type === 'category' && <button onClick={() => { setSelectedCategory(item); setView('packages'); }} className="px-2 py-1 bg-purple-600 text-white text-[10px] font-bold rounded">Next</button>}
+          <div className="absolute inset-0 bg-gradient-to-t from-[#0f0f17] via-[#0f0f17]/40 to-transparent"></div>
+          <div className="absolute bottom-0 left-0 right-0 p-3 z-10">
+            <h3 className="text-lg font-bold text-white leading-tight truncate">{item.name}</h3>
+            {type === 'package' && <p className="text-sm font-bold text-purple-400">৳{item.price}</p>}
           </div>
+          
+          {/* Action Buttons */}
+          <div className="absolute top-2 right-2 flex flex-col gap-1 z-20 opacity-0 group-hover:opacity-100 transition">
+            <button onClick={() => handleOpenModal(type, item)} className="p-1.5 bg-black/60 text-blue-400 rounded-lg backdrop-blur"><Edit className="w-4 h-4" /></button>
+            <button onClick={() => handleDelete(type, item.id)} className="p-1.5 bg-black/60 text-red-400 rounded-lg backdrop-blur"><Trash2 className="w-4 h-4" /></button>
+          </div>
+          
+          <div className="absolute inset-0 z-10 cursor-pointer" onClick={() => {
+            if (type === 'game') { setSelectedGame(item); setView('categories'); }
+            if (type === 'category') { setSelectedCategory(item); setView('packages'); }
+          }} />
         </div>
       ))}
     </div>
