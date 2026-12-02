@@ -24,9 +24,13 @@ const AdminAddMoneySettings = () => {
     const load = async () => {
       const data = await getSettings();
       if (data) {
+        const formattedMethods = (data.deposit_methods || ['bkash', 'nagad', 'rocket']).map(m => {
+          if (typeof m === 'string') return { id: m, name: m, image_url: '' };
+          return m;
+        });
         setForm({
           payment_number: data.payment_number || '017XXXXXXXX',
-          deposit_methods: data.deposit_methods || ['bkash', 'nagad', 'rocket']
+          deposit_methods: formattedMethods
         });
       }
       setLoading(false);
@@ -92,7 +96,7 @@ const AdminAddMoneySettings = () => {
         <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 mt-4">
           {form.deposit_methods.map(m => (
             <div key={m.id} className="relative aspect-square rounded-2xl overflow-hidden border border-white/10 shadow-lg bg-gray-900 group flex flex-col items-center justify-center">
-              {m.image_url ? <img src={m.image_url} className="absolute inset-0 w-full h-full object-cover" /> : <span className="text-4xl mb-2">{m.name.charAt(0).toUpperCase()}</span>}
+              {m.image_url ? <img src={m.image_url} className="absolute inset-0 w-full h-full object-cover" /> : <span className="text-4xl mb-2">{m.name ? m.name.charAt(0).toUpperCase() : '?'}</span>}
               <div className="absolute inset-0 bg-black/40 flex items-center justify-center">
                 <span className="text-white font-bold capitalize z-10">{m.name}</span>
               </div>

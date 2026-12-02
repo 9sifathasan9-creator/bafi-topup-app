@@ -25,7 +25,6 @@ const Navbar = () => {
 
   const isActive = (path) => location.pathname === path;
 
-  // ডেস্কটপ এবং মোবাইলে ৫টি মেইন লিংক
   const navLinks = [
     { path: ROUTES.HOME, icon: Home, label: t('home') || 'Home' },
     { path: ROUTES.GAMES, icon: Gamepad2, label: t('topup') || 'Top Up' },
@@ -39,13 +38,11 @@ const Navbar = () => {
       <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8">
         <div className="flex items-center justify-between h-14">
           
-          {/* Logo */}
           <Link to={ROUTES.HOME} className="flex items-center space-x-2 flex-shrink-0">
             <img src="/icon-192.png" alt="BAFI Topup" className="w-8 h-8 rounded-lg shadow-sm object-cover" />
             <span className="text-slate-800 dark:text-white font-bold text-base sm:text-lg hidden sm:block">BAFI Topup</span>
           </Link>
 
-          {/* Desktop 5 Links */}
           <div className="hidden md:flex items-center space-x-1">
             {navLinks.map((link) => {
               const Icon = link.icon;
@@ -58,10 +55,7 @@ const Navbar = () => {
             })}
           </div>
 
-          {/* Right Side Actions */}
           <div className="flex items-center space-x-1.5 sm:space-x-2">
-            
-            {/* Wallet Balance */}
             {isAuthenticated && (
               <div className="hidden sm:flex items-center gap-1.5 px-2.5 py-1 bg-gray-100 dark:bg-white/10 rounded-lg">
                 <Wallet className="w-3.5 h-3.5 text-slate-600 dark:text-white" />
@@ -73,7 +67,6 @@ const Navbar = () => {
             <LanguageToggle />
             <ThemeToggle />
 
-            {/* Desktop Auth Buttons (Login / Dashboard / Admin / Logout) */}
             <div className="hidden md:flex items-center space-x-1.5 ml-1 border-l border-gray-200 dark:border-gray-700 pl-2">
               {isAuthenticated ? (
                 <>
@@ -96,7 +89,13 @@ const Navbar = () => {
               )}
             </div>
 
-            {/* Mobile Menu Toggle Button */}
+            {/* Mobile Login Button (Always visible if not logged in) */}
+            {!isAuthenticated && (
+              <Link to={ROUTES.LOGIN} className="md:hidden px-3 py-1.5 bg-gradient-to-r from-purple-600 to-blue-600 text-white text-xs font-bold rounded-lg shadow-sm">
+                {t('login') || 'Login'}
+              </Link>
+            )}
+
             <button onClick={() => setMobileMenuOpen(!mobileMenuOpen)} className="md:hidden p-1.5 text-slate-800 dark:text-white hover:bg-gray-100 dark:hover:bg-white/10 rounded-lg transition">
               {mobileMenuOpen ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}
             </button>
@@ -108,8 +107,6 @@ const Navbar = () => {
       {mobileMenuOpen && (
         <div className="md:hidden bg-white dark:bg-gray-900/95 backdrop-blur-lg border-t border-gray-200 dark:border-white/20 absolute w-full shadow-2xl">
           <div className="px-4 py-3 space-y-1">
-            
-            {/* Mobile Nav Links */}
             {navLinks.map((link) => {
               const Icon = link.icon;
               return (
@@ -121,7 +118,6 @@ const Navbar = () => {
             
             <div className="h-px bg-gray-200 dark:bg-white/10 my-2"></div>
 
-            {/* Mobile Auth Links */}
             {isAuthenticated ? (
               <>
                 <Link to={ROUTES.USER_DASHBOARD} onClick={() => setMobileMenuOpen(false)} className="flex items-center gap-3 px-3 py-2 text-slate-700 dark:text-white/90 hover:bg-gray-100 dark:hover:bg-white/10 rounded-lg transition font-bold">

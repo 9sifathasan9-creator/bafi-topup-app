@@ -23,7 +23,13 @@ const AdminWithdrawSettings = () => {
   useEffect(() => {
     const load = async () => {
       const data = await getSettings();
-      if (data && data.withdraw_methods) setMethods(data.withdraw_methods);
+      if (data && data.withdraw_methods) {
+        const formattedMethods = data.withdraw_methods.map(m => {
+          if (typeof m === 'string') return { id: m, name: m, image_url: '' };
+          return m;
+        });
+        setMethods(formattedMethods);
+      }
       setLoading(false);
     };
     load();
@@ -81,7 +87,7 @@ const AdminWithdrawSettings = () => {
         <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 mt-4">
           {methods.map(m => (
             <div key={m.id} className="relative aspect-square rounded-2xl overflow-hidden border border-white/10 shadow-lg bg-gray-900 group flex flex-col items-center justify-center">
-              {m.image_url ? <img src={m.image_url} className="absolute inset-0 w-full h-full object-cover" /> : <span className="text-4xl mb-2">{m.name.charAt(0).toUpperCase()}</span>}
+              {m.image_url ? <img src={m.image_url} className="absolute inset-0 w-full h-full object-cover" /> : <span className="text-4xl mb-2">{m.name ? m.name.charAt(0).toUpperCase() : '?'}</span>}
               <div className="absolute inset-0 bg-black/40 flex items-center justify-center">
                 <span className="text-white font-bold capitalize z-10">{m.name}</span>
               </div>
