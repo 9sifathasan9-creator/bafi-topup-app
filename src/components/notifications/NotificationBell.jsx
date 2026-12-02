@@ -1,10 +1,12 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { Bell, X, Check, Trash2 } from 'lucide-react';
 import { useNotifications } from '../../hooks/useNotifications';
+import { useLanguage } from '../../context/LanguageContext';
 import { formatRelativeTime } from '../../utils/formatters';
 
 const NotificationBell = () => {
   const { notifications, unreadCount, markAllRead, removeNotification, clearAll } = useNotifications();
+  const { language } = useLanguage();
   const [isOpen, setIsOpen] = useState(false);
   const dropdownRef = useRef(null);
 
@@ -15,6 +17,12 @@ const NotificationBell = () => {
     if (isOpen) document.addEventListener('mousedown', handleClickOutside);
     return () => document.removeEventListener('mousedown', handleClickOutside);
   }, [isOpen]);
+
+  const getMessage = (msgObj) => {
+    if (typeof msgObj === 'string') return msgObj;
+    if (!msgObj) return '';
+    return msgObj[language] || msgObj['en'] || msgObj['bn'] || 'Notification';
+  };
 
   return (
     <div className="relative" ref={dropdownRef}>
@@ -30,13 +38,12 @@ const NotificationBell = () => {
       {isOpen && (
         <>
           <div className="fixed inset-0 z-40" onClick={() => setIsOpen(false)} />
-          {/* সেন্টার পজিশন ফিক্স (Mobile and Desktop) */}
           <div className="fixed sm:absolute top-16 sm:top-auto right-4 left-4 sm:left-auto sm:right-0 sm:mt-2 sm:w-96 bg-white dark:bg-gray-800 rounded-xl shadow-2xl overflow-hidden border border-gray-200 dark:border-gray-700 z-50 animate-scale-in">
             <div className="flex items-center justify-between px-4 py-3 border-b border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-900">
               <h3 className="font-bold text-gray-800 dark:text-white text-sm">Notifications {unreadCount > 0 && `(${unreadCount})`}</h3>
               <div className="flex items-center gap-1">
-                <button onClick={markAllRead} className="p-1.5 text-blue-600 hover:bg-blue-50 dark:hover:bg-blue-900/30 rounded-lg" title="Mark all read"><Check className="w-4 h-4" /></button>
-                <button onClick={clearAll} className="p-1.5 text-red-600 hover:bg-red-50 dark:hover:bg-red-900/30 rounded-lg" title="Clear all"><Trash2 className="w-4 h-4" /></button>
+                <button onClick={markAllRead} className="p-1.5 text-blue-600 hover:bg-blue-50 rounded-lg" title="Mark all read"><Check className="w-4 h-4" /></button>
+                <button onClick={clearAll} className="p-1.5 text-red-600 hover:bg-red-50 rounded-lg" title="Clear all"><Trash2 className="w-4 h-4" /></button>
               </div>
             </div>
             <div className="max-h-[60vh] overflow-y-auto">
@@ -45,9 +52,10 @@ const NotificationBell = () => {
               ) : (
                 notifications.map((notif) => (
                   <div key={notif.id} className={`px-4 py-3 border-b border-gray-100 dark:border-gray-700 ${!notif.is_read ? 'bg-blue-50/50 dark:bg-blue-900/10' : ''}`}>
-                    <div className="flex items-start gap-2">
+                    <div className="flex items-start gap-3">
+                      {notif.image_url && <img src={notif.image_url} className="w-10 h-10 rounded object-cover flex-shrink-0" />}
                       <div className="flex-1 min-w-0">
-                        <p className="text-sm text-gray-800 dark:text-white leading-snug">{notif.message}</p>
+                        <p className="text-sm text-gray-800 dark:text-white leading-snug">{getMessage(notif.message)}</p>
                         <p className="text-[10px] text-gray-500 mt-1">{formatRelativeTime(notif.created_at)}</p>
                       </div>
                       <button onClick={() => removeNotification(notif.id)} className="text-gray-400 hover:text-red-500"><X className="w-4 h-4" /></button>

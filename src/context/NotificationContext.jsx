@@ -2,12 +2,7 @@ import React, { createContext, useContext, useState, useCallback, useEffect } fr
 import { supabase } from '../supabaseClient';
 
 const NotificationContext = createContext();
-
-export const useNotification = () => {
-  const context = useContext(NotificationContext);
-  if (!context) throw new Error('useNotification must be used within NotificationProvider');
-  return context;
-};
+export const useNotification = () => useContext(NotificationContext);
 
 export const NotificationProvider = ({ children }) => {
   const [notifications, setNotifications] = useState([]);
@@ -22,7 +17,7 @@ export const NotificationProvider = ({ children }) => {
 
   useEffect(() => { 
     fetchNotifications(); 
-    const interval = setInterval(fetchNotifications, 15000); // ১৫ সেকেন্ড পর পর চেক করবে
+    const interval = setInterval(fetchNotifications, 15000);
     return () => clearInterval(interval);
   }, [fetchNotifications]);
 
@@ -33,13 +28,12 @@ export const NotificationProvider = ({ children }) => {
 
     const { data: { user } } = await supabase.auth.getUser();
     if (user) {
+      // ল্যাঙ্গুয়েজ অবজেক্ট হিসেবে সেভ হবে (বাংলা ও ইংরেজি)
+      const msgObj = typeof message === 'string' ? { en: message, bn: message } : message;
       const { data, error } = await supabase.from('notifications').insert({ 
-        user_id: user.id, message, type, is_read: false 
+        user_id: user.id, title: 'System', message: msgObj, is_read: false 
       }).select().single();
-      
-      if (!error && data) {
-        setNotifications((prev) => [data, ...prev]);
-      }
+      if (!error && data) setNotifications((prev) => [data, ...prev]);
     }
   }, []);
 
@@ -69,4 +63,3 @@ export const NotificationProvider = ({ children }) => {
     </NotificationContext.Provider>
   );
 };
-export default NotificationContext;
