@@ -1,9 +1,8 @@
 import React, { useEffect, useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
-import { ArrowLeft, ChevronRight } from 'lucide-react';
+import { ArrowLeft } from 'lucide-react';
 import { supabase } from '../../supabaseClient';
 import StepIndicator from '../../components/common/StepIndicator';
-import Card from '../../components/ui/Card';
 import { useGames } from '../../hooks/useGames';
 
 const CategoryPage = () => {
@@ -47,19 +46,29 @@ const CategoryPage = () => {
             <p className="text-gray-500 mb-2">No categories found for this game.</p>
           </div>
         ) : (
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div className="grid grid-cols-2 gap-3">
             {categories.map((cat) => (
-              <div key={cat.id} onClick={() => navigate(`/games/${id}/category/${cat.id}`)}>
-                <Card variant="gaming" padding="md" hover clickable className="flex items-center justify-between cursor-pointer">
-                  <div className="flex items-center gap-3">
-                    <div className="w-12 h-12 rounded-xl bg-purple-100 dark:bg-purple-900/30 flex items-center justify-center text-2xl">{cat.icon || '📦'}</div>
-                    <div>
-                      <h3 className="font-bold text-gray-800 dark:text-white text-lg">{cat.name}</h3>
-                      <p className="text-xs text-gray-500">{cat.description || 'Select this category'}</p>
+              <div key={cat.id} onClick={() => navigate(`/games/${id}/category/${cat.id}`)} className="block group cursor-pointer">
+                <div className="relative aspect-[3/4] rounded-2xl overflow-hidden border border-white/10 shadow-lg bg-gray-900">
+                  
+                  {cat.image_url ? (
+                    <img src={cat.image_url} alt={cat.name} className="absolute inset-0 w-full h-full object-cover transition-transform duration-500 group-hover:scale-110" />
+                  ) : (
+                    <div className="absolute inset-0 bg-gradient-to-br from-purple-900/60 to-gray-900 flex items-center justify-center">
+                      <span className="text-6xl opacity-50">{cat.icon || '📦'}</span>
                     </div>
+                  )}
+
+                  <div className="absolute inset-0 bg-gradient-to-t from-[#0f0f17] via-[#0f0f17]/40 to-transparent"></div>
+
+                  <span className="absolute top-2 left-2 px-2 py-0.5 bg-black/50 backdrop-blur-md text-[10px] font-bold text-white rounded-md uppercase tracking-wider z-10">
+                    {cat.description || 'Category'}
+                  </span>
+
+                  <div className="absolute bottom-0 left-0 right-0 p-3 z-10">
+                    <h3 className="text-lg font-bold text-white leading-tight truncate">{cat.name}</h3>
                   </div>
-                  <ChevronRight className="w-5 h-5 text-gray-400" />
-                </Card>
+                </div>
               </div>
             ))}
           </div>

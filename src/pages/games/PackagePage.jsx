@@ -3,7 +3,6 @@ import { useParams, useNavigate } from 'react-router-dom';
 import { ArrowLeft, CheckCircle } from 'lucide-react';
 import { supabase } from '../../supabaseClient';
 import StepIndicator from '../../components/common/StepIndicator';
-import Card from '../../components/ui/Card';
 import { formatBDT } from '../../utils/formatters';
 
 const PackagePage = () => {
@@ -43,25 +42,29 @@ const PackagePage = () => {
         {loading ? <p className="text-center text-gray-500">Loading...</p> : (
           <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
             {packages.map((pkg) => (
-              <div key={pkg.id} onClick={() => setSelectedPkg(pkg)}>
-                <Card 
-                  variant="gaming" 
-                  padding="md" 
-                  className={`relative flex flex-col items-center justify-center py-5 cursor-pointer border-2 transition-all ${
-                    selectedPkg?.id === pkg.id 
-                      ? 'border-purple-500 bg-purple-50 dark:bg-purple-900/20 shadow-lg shadow-purple-500/20' 
-                      : 'border-transparent'
-                  }`}
-                >
-                  {selectedPkg?.id === pkg.id && <CheckCircle className="absolute top-2 right-2 w-5 h-5 text-purple-600" />}
+              <div key={pkg.id} onClick={() => setSelectedPkg(pkg)} className="block group cursor-pointer">
+                <div className={`relative aspect-[3/4] rounded-2xl overflow-hidden border-2 shadow-lg bg-gray-900 transition-all ${selectedPkg?.id === pkg.id ? 'border-purple-500 ring-2 ring-purple-500/50' : 'border-white/10'}`}>
                   
-                  {/* প্যাকেজের ছবি */}
-                  {pkg.image_url && <img src={pkg.image_url} alt="pkg" className="w-12 h-12 object-cover rounded-md mb-2" />}
+                  {pkg.image_url ? (
+                    <img src={pkg.image_url} alt={pkg.name} className="absolute inset-0 w-full h-full object-cover transition-transform duration-500 group-hover:scale-110" />
+                  ) : (
+                    <div className="absolute inset-0 bg-gradient-to-br from-purple-900/60 to-gray-900 flex items-center justify-center">
+                      <span className="text-4xl opacity-50">💎</span>
+                    </div>
+                  )}
+
+                  <div className="absolute inset-0 bg-gradient-to-t from-[#0f0f17] via-[#0f0f17]/40 to-transparent"></div>
                   
-                  <span className="text-3xl font-black text-gray-800 dark:text-white mb-1">{pkg.amount}</span>
-                  <span className="text-xs text-gray-500 mb-2">{pkg.name}</span>
-                  <span className="text-sm font-bold text-purple-600">{formatBDT(pkg.price)}</span>
-                </Card>
+                  {selectedPkg?.id === pkg.id && (
+                    <div className="absolute top-2 right-2 bg-purple-600 rounded-full z-10"><CheckCircle className="w-5 h-5 text-white" /></div>
+                  )}
+
+                  <div className="absolute bottom-0 left-0 right-0 p-3 z-10">
+                    <span className="text-xl font-black text-white leading-none mb-1 block">{pkg.amount}</span>
+                    <p className="text-[10px] text-gray-300 font-medium truncate mb-1">{pkg.name}</p>
+                    <p className="text-sm font-bold text-purple-400">{formatBDT(pkg.price)}</p>
+                  </div>
+                </div>
               </div>
             ))}
           </div>
