@@ -10,44 +10,33 @@ export const useNotification = () => {
 };
 
 export const NotificationProvider = ({ children }) => {
-  const [notifications, setNotifications] = useState([]); // পার্মানেন্ট নোটিফিকেশন
-  const [toasts, setToasts] = useState([]); // সাময়িক পপ-আপ
-  const [loading, setLoading] = useState(true);
+  const [notifications, setNotifications] = useState([]);
+  const [toasts, setToasts] = useState([]);
 
-  // ডাটাবেস থেকে নোটিফিকেশন লোড
   const fetchNotifications = useCallback(async () => {
     const { data: { user } } = await supabase.auth.getUser();
-    if (!user) { setLoading(false); return; }
-    
+    if (!user) return;
     const { data } = await supabase.from('notifications').select('*').eq('user_id', user.id).order('created_at', { ascending: false });
     if (data) setNotifications(data);
-    setLoading(false);
   }, []);
 
   useEffect(() => { 
     fetchNotifications(); 
-    // চাইলে এখানে Supabase Realtime সাবস্ক্রিপশনও করা যায়
+    const interval = setInterval(fetchNotifications, 30000); // প্রতি ৩০ সেকেন্ডে চেক করবে
+    return () => clearInterval(interval);
   }, [fetchNotifications]);
 
   const addNotification = useCallback(async (message, type = 'info', duration = 4000) => {
     const id = `toast-${Date.now()}`;
-    
-    // ১. সাময়িক পপ-আপ দেখানো
     setToasts((prev) => [...prev, { id, message, type }]);
-    setTimeout(() => {
-      setToasts((prev) => prev.filter((t) => t.id !== id));
-    }, duration);
+    setTimeout(() => setToasts((prev) => prev.filter((t) => t.id !== id)), duration);
 
-    // ২. ডাটাবেসে পার্মানেন্ট সেভ করা
     const { data: { user } } = await supabase.auth.getUser();
     if (user) {
       const { data } = await supabase.from('notifications').insert({ 
         user_id: user.id, message, type, is_read: false 
       }).select().single();
-      
-      if (data) {
-        setNotifications((prev) => [data, ...prev]);
-      }
+      if (data) setNotifications((prev) => [data, ...prev]);
     }
   }, []);
 
