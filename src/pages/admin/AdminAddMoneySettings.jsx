@@ -1,7 +1,7 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useState, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { ArrowLeft, Save, Phone, Plus, Trash2, Image as ImageIcon } from 'lucide-react';
-import { getSettings, updateSettings } from '../../supabaseClient';
+import { ArrowLeft, Save, Phone, Plus, Trash2, Upload } from 'lucide-react';
+import { getSettings, updateSettings, uploadImage } from '../../supabaseClient';
 import { useNotifications } from '../../hooks/useNotifications';
 import Card from '../../components/ui/Card';
 import Button from '../../components/ui/Button';
@@ -16,7 +16,9 @@ const AdminAddMoneySettings = () => {
   
   const [form, setForm] = useState({ payment_number: '', deposit_methods: [] });
   const [modalOpen, setModalOpen] = useState(false);
-  const [newMethod, setNewMethod] = useState({ name: '', icon: '💳' });
+  const [newMethod, setNewMethod] = useState({ name: '', image_url: '' });
+  const [uploading, setUploading] = useState(false);
+  const fileInputRef = useRef(null);
 
   useEffect(() => {
     const load = async () => {
@@ -32,13 +34,23 @@ const AdminAddMoneySettings = () => {
     load();
   }, []);
 
+  const handleImageUpload = async (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setUploading(true);
+    const url = await uploadImage(file, 'methods');
+    if (url) setNewMethod(prev => ({ ...prev, image_url: url }));
+    else notifyError('Upload failed');
+    setUploading(false);
+  };
+
   const handleAddMethod = () => {
     if (!newMethod.name.trim()) return;
-    const methodObj = { id: newMethod.name.trim().toLowerCase(), name: newMethod.name.trim(), icon: newMethod.icon };
+    const methodObj = { id: newMethod.name.trim().toLowerCase(), name: newMethod.name.trim(), image_url: newMethod.image_url };
     if (!form.deposit_methods.find(m => m.id === methodObj.id)) {
       setForm(prev => ({ ...prev, deposit_methods: [...prev.deposit_methods, methodObj] }));
     }
-    setModalOpen(false); setNewMethod({ name: '', icon: '💳' });
+    setModalOpen(false); setNewMethod({ name: '', image_url: '' });
   };
 
   const handleRemoveMethod = (id) => {
@@ -47,10 +59,15 @@ const AdminAddMoneySettings = () => {
 
   const handleSave = async () => {
     setSaving(true);
-    const res = await updateSettings(form);
-    if (res) notifySuccess('Settings Saved Successfully!'); 
-    else notifyError('Failed to save settings. Check RLS.');
-    setSaving(false);
+    try {
+      const res = await updateSettings(form);
+      if (res) notifySuccess('Settings Saved Successfully!'); 
+      else notifyError('Failed to save settings. Check Supabase RLS.');
+    } catch (err) {
+      notifyError('Error: ' + err.message);
+    } finally {
+      setSaving(false);
+    }
   };
 
   if (loading) return <div className="text-white text-center py-10">Loading...</div>;
@@ -62,7 +79,7 @@ const AdminAddMoneySettings = () => {
 
       <Card variant="gaming" padding="md" className="space-y-4">
         <h2 className="text-lg font-bold text-white mb-2">Admin Payment Number</h2>
-        <p className="text-xs text-gray-400 mb-2">This single number will be shown to users for all payment methods.</p>
+        <p className="text-xs text-gray-400 mb-2">This number will be shown for all methods.</p>
         <Input label="bKash/Nagad/Rocket Number" leftIcon={Phone} value={form.payment_number} onChange={(e) => setForm({...form, payment_number: e.target.value})} placeholder="017XXXXXXXX" />
       </Card>
 
@@ -75,12 +92,13 @@ const AdminAddMoneySettings = () => {
         <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 mt-4">
           {form.deposit_methods.map(m => (
             <div key={m.id} className="relative aspect-square rounded-2xl overflow-hidden border border-white/10 shadow-lg bg-gray-900 group flex flex-col items-center justify-center">
-              <div className="text-4xl mb-2">{m.icon}</div>
-              <span className="text-white font-bold capitalize">{m.name}</span>
-              <button onClick={() => handleRemoveMethod(m.id)} className="absolute top-2 right-2 p-1.5 bg-red-500 text-white rounded-lg opacity-0 group-hover:opacity-100 transition"><Trash2 className="w-4 h-4" /></button>
+              {m.image_url ? <img src={m.image_url} className="absolute inset-0 w-full h-full object-cover" /> : <span className="text-4xl mb-2">{m.name.charAt(0).toUpperCase()}</span>}
+              <div className="absolute inset-0 bg-black/40 flex items-center justify-center">
+                <span className="text-white font-bold capitalize z-10">{m.name}</span>
+              </div>
+              <button onClick={() => handleRemoveMethod(m.id)} className="absolute top-2 right-2 p-1.5 bg-red-500 text-white rounded-lg opacity-0 group-hover:opacity-100 transition z-20"><Trash2 className="w-4 h-4" /></button>
             </div>
           ))}
-          {form.deposit_methods.length === 0 && <p className="text-sm text-gray-500 col-span-3">No methods added yet.</p>}
         </div>
       </Card>
 
@@ -89,7 +107,17 @@ const AdminAddMoneySettings = () => {
       <Modal isOpen={modalOpen} onClose={() => setModalOpen(false)} title="Add Payment Method">
         <div className="space-y-4">
           <Input label="Method Name (e.g. bKash, PayPal)" value={newMethod.name} onChange={(e) => setNewMethod({ ...newMethod, name: e.target.value })} />
-          <Input label="Icon / Emoji (e.g. 💳, 💰)" value={newMethod.icon} onChange={(e) => setNewMethod({ ...newMethod, icon: e.target.value })} />
+          
+          <div>
+            <label className="block text-sm text-gray-300 mb-1">Method Logo (Optional)</label>
+            <div className="flex gap-2">
+              <Input value={newMethod.image_url} onChange={(e) => setNewMethod({ ...newMethod, image_url: e.target.value })} placeholder="Image URL" />
+              <Button variant="secondary" onClick={() => fileInputRef.current?.click()} loading={uploading} leftIcon={Upload}>Upload</Button>
+              <input type="file" accept="image/*" ref={fileInputRef} onChange={handleImageUpload} className="hidden" />
+            </div>
+            {newMethod.image_url && <img src={newMethod.image_url} className="h-16 mt-2 rounded object-contain bg-white" />}
+          </div>
+          
           <div className="flex gap-3 mt-4">
             <Button variant="secondary" onClick={() => setModalOpen(false)} fullWidth>Cancel</Button>
             <Button variant="primary" onClick={handleAddMethod} fullWidth>Add</Button>

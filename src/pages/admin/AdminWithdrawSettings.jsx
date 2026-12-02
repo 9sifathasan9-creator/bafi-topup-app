@@ -1,19 +1,24 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useState, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { ArrowLeft, Save, Plus } from 'lucide-react';
-import { getSettings, updateSettings } from '../../supabaseClient';
+import { ArrowLeft, Save, Plus, Trash2, Upload } from 'lucide-react';
+import { getSettings, updateSettings, uploadImage } from '../../supabaseClient';
 import { useNotifications } from '../../hooks/useNotifications';
 import Card from '../../components/ui/Card';
 import Button from '../../components/ui/Button';
 import Input from '../../components/ui/Input';
+import Modal from '../../components/ui/Modal';
 
 const AdminWithdrawSettings = () => {
   const navigate = useNavigate();
   const { notifySuccess, notifyError } = useNotifications();
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
-  const [methods, setMethods] = useState(['bkash', 'nagad', 'rocket']);
-  const [newMethod, setNewMethod] = useState('');
+  const [methods, setMethods] = useState([]);
+  
+  const [modalOpen, setModalOpen] = useState(false);
+  const [newMethod, setNewMethod] = useState({ name: '', image_url: '' });
+  const [uploading, setUploading] = useState(false);
+  const fileInputRef = useRef(null);
 
   useEffect(() => {
     const load = async () => {
@@ -24,23 +29,40 @@ const AdminWithdrawSettings = () => {
     load();
   }, []);
 
-  const handleToggleMethod = (method) => {
-    setMethods(prev => prev.includes(method) ? prev.filter(m => m !== method) : [...prev, method]);
+  const handleImageUpload = async (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setUploading(true);
+    const url = await uploadImage(file, 'methods');
+    if (url) setNewMethod(prev => ({ ...prev, image_url: url }));
+    else notifyError('Upload failed');
+    setUploading(false);
   };
 
-  const handleAddNewMethod = () => {
-    if (!newMethod.trim()) return;
-    const method = newMethod.trim().toLowerCase();
-    if (!methods.includes(method)) setMethods([...methods, method]);
-    setNewMethod('');
+  const handleAddMethod = () => {
+    if (!newMethod.name.trim()) return;
+    const methodObj = { id: newMethod.name.trim().toLowerCase(), name: newMethod.name.trim(), image_url: newMethod.image_url };
+    if (!methods.find(m => m.id === methodObj.id)) {
+      setMethods([...methods, methodObj]);
+    }
+    setModalOpen(false); setNewMethod({ name: '', image_url: '' });
+  };
+
+  const handleRemoveMethod = (id) => {
+    setMethods(prev => prev.filter(m => m.id !== id));
   };
 
   const handleSave = async () => {
     setSaving(true);
-    const res = await updateSettings({ withdraw_methods: methods });
-    if (res) notifySuccess('Settings Saved Successfully!'); 
-    else notifyError('Failed to save settings.');
-    setSaving(false);
+    try {
+      const res = await updateSettings({ withdraw_methods: methods });
+      if (res) notifySuccess('Settings Saved Successfully!'); 
+      else notifyError('Failed to save settings.');
+    } catch (err) {
+      notifyError('Error: ' + err.message);
+    } finally {
+      setSaving(false);
+    }
   };
 
   if (loading) return <div className="text-white text-center py-10">Loading...</div>;
@@ -51,22 +73,46 @@ const AdminWithdrawSettings = () => {
       <h1 className="text-2xl font-bold text-white mb-4">Withdraw Settings</h1>
 
       <Card variant="gaming" padding="md" className="space-y-4">
-        <h2 className="text-lg font-bold text-white mb-2">Manage Withdrawal Methods</h2>
-        <div className="flex gap-2">
-          <Input placeholder="Add new (e.g. paypal)" value={newMethod} onChange={(e) => setNewMethod(e.target.value)} />
-          <Button variant="secondary" onClick={handleAddNewMethod} leftIcon={Plus}>Add</Button>
+        <div className="flex items-center justify-between mb-2">
+          <h2 className="text-lg font-bold text-white">Manage Withdrawal Methods</h2>
+          <Button variant="primary" size="sm" leftIcon={Plus} onClick={() => setModalOpen(true)}>Add New</Button>
         </div>
+        
         <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 mt-4">
           {methods.map(m => (
-            <div key={m} className="flex items-center justify-between bg-gray-800 p-2 rounded-lg border border-gray-700">
-              <span className="text-white capitalize text-sm">{m}</span>
-              <button onClick={() => handleToggleMethod(m)} className="text-red-500 hover:text-red-400 text-xs font-bold px-2 py-1 bg-red-500/10 rounded">Disable</button>
+            <div key={m.id} className="relative aspect-square rounded-2xl overflow-hidden border border-white/10 shadow-lg bg-gray-900 group flex flex-col items-center justify-center">
+              {m.image_url ? <img src={m.image_url} className="absolute inset-0 w-full h-full object-cover" /> : <span className="text-4xl mb-2">{m.name.charAt(0).toUpperCase()}</span>}
+              <div className="absolute inset-0 bg-black/40 flex items-center justify-center">
+                <span className="text-white font-bold capitalize z-10">{m.name}</span>
+              </div>
+              <button onClick={() => handleRemoveMethod(m.id)} className="absolute top-2 right-2 p-1.5 bg-red-500 text-white rounded-lg opacity-0 group-hover:opacity-100 transition z-20"><Trash2 className="w-4 h-4" /></button>
             </div>
           ))}
         </div>
       </Card>
 
       <Button variant="primary" leftIcon={Save} onClick={handleSave} loading={saving} fullWidth>Save Settings</Button>
+
+      <Modal isOpen={modalOpen} onClose={() => setModalOpen(false)} title="Add Withdrawal Method">
+        <div className="space-y-4">
+          <Input label="Method Name (e.g. bKash, PayPal)" value={newMethod.name} onChange={(e) => setNewMethod({ ...newMethod, name: e.target.value })} />
+          
+          <div>
+            <label className="block text-sm text-gray-300 mb-1">Method Logo (Optional)</label>
+            <div className="flex gap-2">
+              <Input value={newMethod.image_url} onChange={(e) => setNewMethod({ ...newMethod, image_url: e.target.value })} placeholder="Image URL" />
+              <Button variant="secondary" onClick={() => fileInputRef.current?.click()} loading={uploading} leftIcon={Upload}>Upload</Button>
+              <input type="file" accept="image/*" ref={fileInputRef} onChange={handleImageUpload} className="hidden" />
+            </div>
+            {newMethod.image_url && <img src={newMethod.image_url} className="h-16 mt-2 rounded object-contain bg-white" />}
+          </div>
+          
+          <div className="flex gap-3 mt-4">
+            <Button variant="secondary" onClick={() => setModalOpen(false)} fullWidth>Cancel</Button>
+            <Button variant="primary" onClick={handleAddMethod} fullWidth>Add</Button>
+          </div>
+        </div>
+      </Modal>
     </div>
   );
 };
