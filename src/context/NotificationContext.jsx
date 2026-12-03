@@ -37,6 +37,11 @@ export const NotificationProvider = ({ children }) => {
     }
   }, []);
 
+  const removeNotification = useCallback(async (id) => {
+    setNotifications((prev) => prev.filter((n) => n.id !== id));
+    await supabase.from('notifications').delete().eq('id', id);
+  }, []);
+
   const markAllRead = useCallback(async () => {
     setNotifications((prev) => prev.map((n) => ({ ...n, is_read: true })));
     const { data: { user } } = await supabase.auth.getUser();
