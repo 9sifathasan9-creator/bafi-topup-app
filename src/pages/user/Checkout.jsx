@@ -128,7 +128,7 @@ const Checkout = () => {
 
         <h1 className="text-2xl font-black text-slate-800 dark:text-white mb-5">Payment</h1>
 
-        <Card variant="gaming" padding="md" className="mb-4 relative">
+        <Card variant="gaming" padding="md" className="mb-20 relative">
           <div className="flex justify-between items-center mb-2">
             <label className="block text-xs font-bold text-gray-700 dark:text-gray-300">Player ID / UID</label>
             <button 
@@ -152,7 +152,7 @@ const Checkout = () => {
             
             {/* Autocomplete Dropdown */}
             {showSuggestions && filteredUids.length > 0 && (
-              <div className="absolute z-20 w-full mt-1 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg shadow-xl max-h-48 overflow-y-auto">
+              <div className="absolute z-50 w-full mt-1 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg shadow-xl max-h-48 overflow-y-auto">
                 {filteredUids.slice(0, 4).map((uid) => (
                   <div 
                     key={uid.id} 
