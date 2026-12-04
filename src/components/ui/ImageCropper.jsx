@@ -37,7 +37,7 @@ const ImageCropper = ({ imageSrc, onCropDone, onCancel }) => {
           image={imageSrc}
           crop={crop}
           zoom={zoom}
-          aspect={3 / 4} // গেম কার্ডের অনুপাত
+          aspect={1 / 1} // গোল আইকনের জন্য
           onCropChange={setCrop}
           onCropComplete={onCropComplete}
           onZoomChange={setZoom}

@@ -5,7 +5,7 @@ import { useLanguage } from '../../context/LanguageContext';
 import { formatRelativeTime } from '../../utils/formatters';
 
 const NotificationList = ({ isOpen, onClose }) => {
-  const { notifications, markAllRead, removeNotification, clearAll } = useNotifications();
+  const { notifications, markAllRead, removeNotification } = useNotifications();
   const { language } = useLanguage();
   
   const [selectedIds, setSelectedIds] = useState([]);
@@ -24,18 +24,14 @@ const NotificationList = ({ isOpen, onClose }) => {
     longPressTimer.current = setTimeout(() => {
       setIsSelecting(true);
       setSelectedIds([id]);
-    }, 600); // ৬০০ মিলিসেকেন্ড চাপ ধরে রাখলে সিলেক্ট হবে
+    }, 600);
   };
 
-  const handlePressEnd = () => {
-    clearTimeout(longPressTimer.current);
-  };
+  const handlePressEnd = () => clearTimeout(longPressTimer.current);
 
   const handleToggleSelect = (id) => {
     if (!isSelecting) return;
-    setSelectedIds(prev => 
-      prev.includes(id) ? prev.filter(item => item !== id) : [...prev, id]
-    );
+    setSelectedIds(prev => prev.includes(id) ? prev.filter(item => item !== id) : [...prev, id]);
   };
 
   const handleCopy = () => {
@@ -46,24 +42,21 @@ const NotificationList = ({ isOpen, onClose }) => {
 
   const handleDelete = async () => {
     if (selectedIds.length === 0) return;
-    for (const id of selectedIds) {
-      await removeNotification(id); // এটি লোকাল স্টেট এবং ডাটাবেস থেকে ডিলিট করবে
-    }
+    for (const id of selectedIds) { await removeNotification(id); }
     setSelectedIds([]); setIsSelecting(false);
   };
 
   return (
-    <div className="fixed inset-0 z-[100] bg-[#f3f4f6] dark:bg-gray-900 flex flex-col animate-slide-up">
+    <div className="fixed inset-0 z-[9999] bg-[#f3f4f6] dark:bg-gray-900 flex flex-col animate-slide-up">
       {/* হেডার */}
-      <div className="flex items-center justify-between px-4 py-3 bg-white dark:bg-gray-800 border-b border-gray-200 dark:border-gray-700 sticky top-0 z-10">
+      <div className="flex items-center justify-between px-4 py-3 bg-white dark:bg-gray-800 border-b border-gray-200 dark:border-gray-700 sticky top-0 z-10 shadow-sm">
         <div className="flex items-center gap-3">
-          <button onClick={onClose} className="p-2 bg-gray-100 dark:bg-gray-700 rounded-full"><X className="w-5 h-5 text-gray-600 dark:text-gray-300" /></button>
+          <button onClick={onClose} className="p-2 bg-gray-100 dark:bg-gray-700 rounded-full hover:bg-gray-200 transition"><X className="w-5 h-5 text-gray-600 dark:text-gray-300" /></button>
           <h1 className="text-lg font-bold text-gray-800 dark:text-white">
             {isSelecting ? `${selectedIds.length} Selected` : 'Notifications'}
           </h1>
         </div>
         
-        {/* সিলেক্ট করার পর কপি ও ডিলিট বাটন */}
         {isSelecting ? (
           <div className="flex items-center gap-2">
             <button onClick={handleCopy} className="p-2 text-blue-600 bg-blue-50 dark:bg-blue-900/30 rounded-lg"><Copy className="w-5 h-5" /></button>
@@ -78,7 +71,7 @@ const NotificationList = ({ isOpen, onClose }) => {
       </div>
 
       {/* লিস্ট */}
-      <div className="flex-1 overflow-y-auto p-4 space-y-3">
+      <div className="flex-1 overflow-y-auto p-4 space-y-3 pb-24">
         {notifications.length === 0 ? (
           <div className="py-20 text-center"><Bell className="w-12 h-12 text-gray-300 mx-auto mb-3" /><p className="text-gray-500">No notifications</p></div>
         ) : (
@@ -87,14 +80,11 @@ const NotificationList = ({ isOpen, onClose }) => {
             return (
               <div 
                 key={notif.id}
-                onMouseDown={() => handlePressStart(notif.id)}
-                onMouseUp={handlePressEnd}
-                onMouseLeave={handlePressEnd}
-                onTouchStart={() => handlePressStart(notif.id)}
-                onTouchEnd={handlePressEnd}
+                onMouseDown={() => handlePressStart(notif.id)} onMouseUp={handlePressEnd} onMouseLeave={handlePressEnd}
+                onTouchStart={() => handlePressStart(notif.id)} onTouchEnd={handlePressEnd}
                 onClick={() => {
                   if (isSelecting) handleToggleSelect(notif.id);
-                  else if (!notif.is_read) markAllRead(); // ক্লিক করলে রিড মার্ক হবে
+                  else if (!notif.is_read) markAllRead();
                 }}
                 className={`relative p-4 rounded-xl border transition-all ${
                   isSelected ? 'border-purple-500 bg-purple-50 dark:bg-purple-900/20' : 
@@ -104,9 +94,7 @@ const NotificationList = ({ isOpen, onClose }) => {
                 <div className="flex items-start gap-3">
                   {notif.image_url && <img src={notif.image_url} className="w-12 h-12 rounded-lg object-cover flex-shrink-0" />}
                   <div className="flex-1 min-w-0">
-                    <p className={`text-sm ${!notif.is_read ? 'font-bold text-gray-900 dark:text-white' : 'text-gray-700 dark:text-gray-300'} leading-snug`}>
-                      {getMessage(notif.message)}
-                    </p>
+                    <p className={`text-sm ${!notif.is_read ? 'font-bold text-gray-900 dark:text-white' : 'text-gray-700 dark:text-gray-300'} leading-snug`}>{getMessage(notif.message)}</p>
                     <p className="text-[10px] text-gray-500 mt-2">{formatRelativeTime(notif.created_at)}</p>
                   </div>
                   {isSelecting && (
