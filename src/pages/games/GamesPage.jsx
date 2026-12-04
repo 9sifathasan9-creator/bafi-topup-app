@@ -40,7 +40,7 @@ const GamesPage = () => {
           </button>
         </div>
 
-        <div className="mb-3">
+        <div className="mb-4">
           <GameSearch value={searchQuery} onChange={setSearchQuery} placeholder={t('searchGames') || 'Search your game...'} />
         </div>
 

@@ -84,11 +84,11 @@ const GameSearch = ({
   return (
     <div className={`relative ${className}`}>
       {/* Search Icon */}
-      <div className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none">
+      <div className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none">
         {loading ? (
-          <Loader2 className="w-5 h-5 animate-spin text-purple-500" />
+          <Loader2 className="w-4 h-4 animate-spin text-purple-500" />
         ) : (
-          <Search className="w-5 h-5" />
+          <Search className="w-4 h-4" />
         )}
       </div>
 
@@ -101,12 +101,12 @@ const GameSearch = ({
         onKeyDown={handleKeyDown}
         placeholder={placeholder || t('searchGames') || 'Search games...'}
         className="
-          w-full pl-12 pr-12 py-3
+          w-full pl-10 pr-10 py-2.5
           bg-white/95 dark:bg-gray-800/95
           backdrop-blur-lg
           border border-white/20 dark:border-gray-700
           rounded-xl
-          text-gray-800 dark:text-white
+          text-sm text-gray-800 dark:text-white
           placeholder:text-gray-400
           focus:ring-2 focus:ring-purple-500 focus:border-transparent
           outline-none transition
@@ -119,7 +119,7 @@ const GameSearch = ({
       {localValue && (
         <button
           onClick={handleClear}
-          className="absolute right-3 top-1/2 -translate-y-1/2 p-1.5 text-gray-400 hover:text-gray-700 dark:hover:text-white hover:bg-gray-100 dark:hover:bg-gray-700 rounded-lg transition"
+          className="absolute right-2 top-1/2 -translate-y-1/2 p-1.5 text-gray-400 hover:text-gray-700 dark:hover:text-white hover:bg-gray-100 dark:hover:bg-gray-700 rounded-lg transition"
           aria-label="Clear search"
           type="button"
         >

@@ -65,8 +65,8 @@ const Home = () => {
 
           {/* eFootball Style Banner */}
           {notices.length > 0 && (
-            <div className="w-full max-w-md mx-auto mb-4 mt-2 relative">
-              <div className="overflow-hidden rounded-2xl border border-purple-500/30 shadow-2xl touch-pan-y relative aspect-[2.5/1] group" onTouchStart={handleTouchStart} onTouchMove={handleTouchMove} onTouchEnd={handleTouchEnd}>
+            <div className="w-full max-w-2xl mx-auto mb-6 mt-4 relative">
+              <div className="overflow-hidden rounded-2xl border border-purple-500/30 shadow-2xl touch-pan-y relative aspect-[16/9] sm:aspect-[2.5/1] group" onTouchStart={handleTouchStart} onTouchMove={handleTouchMove} onTouchEnd={handleTouchEnd}>
                 <div className="flex transition-transform duration-500 ease-in-out h-full" style={{ transform: `translateX(-${currentNotice * 100}%)` }}>
                   {notices.map((notice) => (
                     <div key={notice.id} onClick={() => setSelectedNotice(notice)} className="w-full flex-shrink-0 relative cursor-pointer">
@@ -75,12 +75,12 @@ const Home = () => {
                       ) : (
                         <div className="w-full h-full bg-gradient-to-br from-purple-900 to-indigo-900 flex items-center justify-center"><Megaphone className="w-12 h-12 text-white/20" /></div>
                       )}
-                      <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/40 to-transparent flex flex-col justify-end p-4">
+                      <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/40 to-transparent flex flex-col justify-end p-5 sm:p-6">
                         <div className="flex items-center gap-1.5 mb-1">
                           <span className="bg-red-500 text-white text-[8px] font-bold px-1.5 py-0.5 rounded animate-pulse">LIVE</span>
                         </div>
-                        <h3 className="text-white font-bold text-lg leading-tight line-clamp-1">{notice.title}</h3>
-                        <p className="text-white/80 text-xs line-clamp-1">{notice.content}</p>
+                        <h3 className="text-white font-bold text-xl sm:text-2xl leading-tight line-clamp-1">{notice.title}</h3>
+                        <p className="text-white/80 text-sm line-clamp-2">{notice.content}</p>
                       </div>
                     </div>
                   ))}
@@ -117,7 +117,7 @@ const Home = () => {
               <div className="relative w-full h-48 sm:h-64">
                 <img src={selectedNotice.image_url} alt="Banner" className="w-full h-full object-cover" />
                 <div className="absolute inset-0 bg-gradient-to-t from-gray-900 to-transparent" />
-                <button onClick={() => setSelectedNotice(null)} className="absolute top-4 right-4 p-2 bg-black/50 text-white rounded-full backdrop-blur"><X className="w-5 h-5" /></button>
+                <button onClick={() => setSelectedNotice(null)} className="absolute top-5 sm:p-6 right-4 p-2 bg-black/50 text-white rounded-full backdrop-blur"><X className="w-5 h-5" /></button>
                 <h2 className="absolute bottom-4 left-4 text-2xl font-bold text-white drop-shadow-lg">{selectedNotice.title}</h2>
               </div>
             ) : (
