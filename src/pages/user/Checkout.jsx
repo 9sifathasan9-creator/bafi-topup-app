@@ -113,7 +113,7 @@ const Checkout = () => {
             
             {showSuggestions && filteredUids.length > 0 && (
               <div className="absolute z-50 w-full mt-1 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg shadow-xl overflow-hidden">
-                <div className="max-h-[200px] overflow-y-auto">
+                <div className="max-h-[220px] overflow-y-auto scrollbar-thin">
                   {filteredUids.slice(0, 4).map((uid) => (
                     <div key={uid.id} onClick={() => { setPlayerId(uid.player_uid); setShowSuggestions(false); }} className="px-4 py-2.5 hover:bg-gray-100 dark:hover:bg-gray-700 cursor-pointer text-sm text-gray-800 dark:text-white border-b border-gray-100 dark:border-gray-700 last:border-0 flex justify-between items-center">
                       <span>{uid.player_uid}</span><span className="text-[10px] text-gray-400 truncate max-w-[80px]">{uid.game_name}</span>

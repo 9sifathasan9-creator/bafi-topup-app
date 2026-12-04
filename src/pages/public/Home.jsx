@@ -1,11 +1,13 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { Link } from 'react-router-dom';
-import { Zap, Shield, Trophy, ArrowRight, Megaphone, X } from 'lucide-react';
+import { Zap, Shield, Trophy, ArrowRight, Megaphone, X, ChevronRight } from 'lucide-react';
 import { useLanguage } from '../../context/LanguageContext';
 import { useGames } from '../../hooks/useGames';
 import { supabase } from '../../supabaseClient';
 import { ROUTES } from '../../utils/constants';
 import GameGrid from '../../components/games/GameGrid';
+import Modal from '../../components/ui/Modal';
+import Button from '../../components/ui/Button';
 
 const Home = () => {
   const { t } = useLanguage();
@@ -18,139 +20,82 @@ const Home = () => {
   const touchStartX = useRef(null);
   const touchEndX = useRef(null);
 
-  const fetchNotices = async () => {
-    const { data, error } = await supabase.from('notices').select('*').order('created_at', { ascending: false }).limit(5);
-    if (!error && data) {
-      setNotices(data);
-    }
-  };
-
   useEffect(() => {
+    const fetchNotices = async () => {
+      const { data, error } = await supabase.from('notices').select('*').order('created_at', { ascending: false }).limit(5);
+      if (!error && data) setNotices(data);
+    };
     fetchNotices();
-    const interval = setInterval(fetchNotices, 10000); // প্রতি ১০ সেকেন্ডে ফলব্যাক চেক
+    const interval = setInterval(fetchNotices, 10000);
     return () => clearInterval(interval);
   }, []);
 
-  // অটো স্লাইডার (৩ সেকেন্ড পর পর)
   useEffect(() => {
     if (notices.length <= 1 || isInteracting) return;
-    const interval = setInterval(() => {
-      setCurrentNotice((prev) => (prev + 1) % notices.length);
-    }, 3000);
+    const interval = setInterval(() => setCurrentNotice((prev) => (prev + 1) % notices.length), 4000);
     return () => clearInterval(interval);
   }, [notices, isInteracting]);
 
-  // সোয়াইপ হ্যান্ডলার
-  const handleTouchStart = (e) => {
-    touchStartX.current = e.targetTouches[0].clientX;
-    setIsInteracting(true);
-  };
-
-  const handleTouchMove = (e) => {
-    touchEndX.current = e.targetTouches[0].clientX;
-  };
-
+  const handleTouchStart = (e) => { touchStartX.current = e.targetTouches[0].clientX; setIsInteracting(true); };
+  const handleTouchMove = (e) => { touchEndX.current = e.targetTouches[0].clientX; };
   const handleTouchEnd = () => {
-    if (!touchStartX.current || !touchEndX.current) {
-      setIsInteracting(false);
-      return;
-    }
+    if (!touchStartX.current || !touchEndX.current) { setIsInteracting(false); return; }
     const distance = touchStartX.current - touchEndX.current;
-    const isLeftSwipe = distance > 50;
-    const isRightSwipe = distance < -50;
-
-    if (isLeftSwipe) setCurrentNotice((prev) => (prev + 1) % notices.length);
-    else if (isRightSwipe) setCurrentNotice((prev) => (prev - 1 + notices.length) % notices.length);
-    
-    setTimeout(() => setIsInteracting(false), 3000); 
-    touchStartX.current = null;
-    touchEndX.current = null;
+    if (distance > 50) setCurrentNotice((prev) => (prev + 1) % notices.length);
+    else if (distance < -50) setCurrentNotice((prev) => (prev - 1 + notices.length) % notices.length);
+    setTimeout(() => setIsInteracting(false), 3000); touchStartX.current = null; touchEndX.current = null;
   };
 
   return (
-    <div className="min-h-screen flex flex-col">
-      <section className="px-3 pt-4 pb-2 flex-1">
+    <div className="min-h-screen flex flex-col bg-[#f3f4f6] dark:bg-gray-900">
+      <section className="px-3 pt-3 pb-2 flex-1">
         <div className="max-w-5xl mx-auto flex flex-col items-center justify-center text-center">
           
           <div className="flex flex-col items-center justify-center mb-3">
             <div className="glow-effect p-0.5 bg-gradient-to-br from-purple-500 to-blue-500 rounded-2xl mb-2">
-              <img src="/icon-192.png" alt="BAFI Topup" className="w-14 h-14 rounded-xl object-cover" />
+              <img src="/icon-192.png" alt="BAFI Topup" className="w-12 h-12 rounded-xl object-cover" />
             </div>
             <h1 className="text-2xl md:text-3xl font-black text-slate-800 dark:text-white leading-none">
               BAFI <span className="bg-clip-text text-transparent bg-gradient-to-r from-purple-600 to-pink-500">Topup</span>
             </h1>
-            <p className="text-[10px] md:text-xs text-slate-600 dark:text-white/70 max-w-xs mx-auto mt-1">
+            <p className="text-[10px] text-slate-600 dark:text-white/70 max-w-xs mx-auto mt-1">
               {t('welcomeSubtitle') || 'Your ultimate gaming top-up platform.'}
             </p>
           </div>
 
-          {/* স্লাইডিং নোটিশ বোর্ড */}
+          {/* eFootball Style Banner */}
           {notices.length > 0 && (
             <div className="w-full max-w-md mx-auto mb-4 mt-2 relative">
-              <div 
-                className="overflow-hidden rounded-2xl border border-purple-500/30 bg-gray-900/80 backdrop-blur-xl shadow-2xl touch-pan-y min-h-[150px]"
-                onTouchStart={handleTouchStart}
-                onTouchMove={handleTouchMove}
-                onTouchEnd={handleTouchEnd}
-              >
-                <div 
-                  className="flex transition-transform duration-500 ease-in-out" 
-                  style={{ transform: `translateX(-${currentNotice * 100}%)` }}
-                >
+              <div className="overflow-hidden rounded-2xl border border-purple-500/30 shadow-2xl touch-pan-y relative aspect-[2.5/1] group" onTouchStart={handleTouchStart} onTouchMove={handleTouchMove} onTouchEnd={handleTouchEnd}>
+                <div className="flex transition-transform duration-500 ease-in-out h-full" style={{ transform: `translateX(-${currentNotice * 100}%)` }}>
                   {notices.map((notice) => (
-                    <div 
-                      key={notice.id} 
-                      onClick={() => setSelectedNotice(notice)}
-                      className="w-full flex-shrink-0 p-5 text-left flex gap-4 items-start cursor-pointer hover:bg-white/5 transition"
-                    >
-                      <div className="w-12 h-12 rounded-xl bg-purple-500/20 flex items-center justify-center flex-shrink-0">
-                        <Megaphone className="w-6 h-6 text-purple-400" />
-                      </div>
-                      <div className="flex-1 min-w-0">
-                        <div className="flex items-center gap-1.5 mb-1">
-                          <h3 className="text-sm font-bold text-white line-clamp-1">{notice.title}</h3>
-                          <span className="flex items-center gap-0.5 bg-red-500/20 text-red-400 text-[8px] font-bold px-1.5 py-0.5 rounded-full flex-shrink-0">
-                            <span className="w-1 h-1 bg-red-500 rounded-full animate-pulse"></span> LIVE
-                          </span>
-                        </div>
-                        <p className="text-xs text-gray-300 line-clamp-3 mt-1">{notice.content}</p>
-                      </div>
-                      {notice.image_url && (
-                        <div className="w-16 h-16 rounded-md overflow-hidden flex-shrink-0 border border-white/10">
-                          <img src={notice.image_url} alt="" className="w-full h-full object-cover" />
-                        </div>
+                    <div key={notice.id} onClick={() => setSelectedNotice(notice)} className="w-full flex-shrink-0 relative cursor-pointer">
+                      {notice.image_url ? (
+                        <img src={notice.image_url} alt="Notice" className="w-full h-full object-cover" />
+                      ) : (
+                        <div className="w-full h-full bg-gradient-to-br from-purple-900 to-indigo-900 flex items-center justify-center"><Megaphone className="w-12 h-12 text-white/20" /></div>
                       )}
+                      <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/40 to-transparent flex flex-col justify-end p-4">
+                        <div className="flex items-center gap-1.5 mb-1">
+                          <span className="bg-red-500 text-white text-[8px] font-bold px-1.5 py-0.5 rounded animate-pulse">LIVE</span>
+                        </div>
+                        <h3 className="text-white font-bold text-lg leading-tight line-clamp-1">{notice.title}</h3>
+                        <p className="text-white/80 text-xs line-clamp-1">{notice.content}</p>
+                      </div>
                     </div>
                   ))}
                 </div>
               </div>
               
-              {/* ডট ইন্ডিকেটর */}
               {notices.length > 1 && (
-                <div className="flex justify-center gap-1.5 mt-3">
+                <div className="flex justify-center gap-1.5 mt-2">
                   {notices.map((_, idx) => (
-                    <button 
-                      key={idx} 
-                      onClick={() => { setCurrentNotice(idx); setIsInteracting(true); setTimeout(()=>setIsInteracting(false), 3000); }} 
-                      className={`h-1.5 rounded-full transition-all duration-300 ${currentNotice === idx ? 'bg-purple-500 w-5' : 'bg-gray-600 w-1.5 hover:bg-gray-400'}`} 
-                    />
+                    <button key={idx} onClick={() => { setCurrentNotice(idx); setIsInteracting(true); setTimeout(()=>setIsInteracting(false), 3000); }} className={`h-1 rounded-full transition-all ${currentNotice === idx ? 'bg-purple-500 w-4' : 'bg-gray-600 w-1'}`} />
                   ))}
                 </div>
               )}
             </div>
           )}
-
-          <div className="flex flex-wrap justify-center gap-1.5 w-full max-w-xs mx-auto mb-4">
-            <span className="px-2 py-1 rounded-full bg-white dark:bg-white/5 border border-gray-200 dark:border-white/10 text-[9px] font-bold text-slate-700 dark:text-gray-300 flex items-center gap-1 shadow-sm">
-              <Zap className="w-2.5 h-2.5 text-purple-500" /> Instant
-            </span>
-            <span className="px-2 py-1 rounded-full bg-white dark:bg-white/5 border border-gray-200 dark:border-white/10 text-[9px] font-bold text-slate-700 dark:text-gray-300 flex items-center gap-1 shadow-sm">
-              <Trophy className="w-2.5 h-2.5 text-yellow-500" /> Best Price
-            </span>
-            <span className="px-2 py-1 rounded-full bg-white dark:bg-white/5 border border-gray-200 dark:border-white/10 text-[9px] font-bold text-slate-700 dark:text-gray-300 flex items-center gap-1 shadow-sm">
-              <Shield className="w-2.5 h-2.5 text-blue-500" /> Secure
-            </span>
-          </div>
         </div>
       </section>
 
@@ -158,39 +103,49 @@ const Home = () => {
         <div className="max-w-7xl mx-auto">
           <div className="flex items-center justify-between mb-2">
             <h2 className="text-sm md:text-base font-bold text-slate-800 dark:text-white">{t('popularGames') || 'Popular Games'}</h2>
-            <Link to={ROUTES.GAMES} className="text-[10px] text-purple-600 dark:text-purple-400 font-bold flex items-center gap-0.5">
-              View All <ArrowRight className="w-3 h-3" />
-            </Link>
+            <Link to={ROUTES.GAMES} className="text-[10px] text-purple-600 dark:text-purple-400 font-bold flex items-center gap-0.5">View All <ArrowRight className="w-3 h-3" /></Link>
           </div>
           <GameGrid games={filteredGames.slice(0, 8)} loading={loading} columns="auto" />
         </div>
       </section>
 
-      {/* ফুল-স্ক্রিন নোটিশ মডাল */}
-      {selectedNotice && (
-        <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm" onClick={() => setSelectedNotice(null)}>
-          <div className="bg-gray-900 border border-gray-700 w-full max-w-lg rounded-2xl overflow-hidden shadow-2xl flex flex-col" style={{ maxHeight: '85vh' }} onClick={(e) => e.stopPropagation()}>
-            <div className="flex items-center justify-between p-4 border-b border-gray-800 bg-gray-900/50 flex-shrink-0">
-              <h2 className="text-lg font-bold text-white flex items-center gap-2"><Megaphone className="w-6 h-6 text-purple-400" /> Notice</h2>
-              <button onClick={() => setSelectedNotice(null)} className="p-1.5 text-gray-400 hover:text-white bg-gray-800 rounded-lg"><X className="w-5 h-5" /></button>
-            </div>
-            <div className="p-5 overflow-y-auto flex-1">
-              {selectedNotice.image_url && (
-                <div className="w-full mb-4 rounded-xl overflow-hidden border border-gray-700">
-                  <img src={selectedNotice.image_url} alt="Notice" className="w-full h-auto object-contain" />
+      {/* eFootball Style Notice Details Modal */}
+      <Modal isOpen={!!selectedNotice} onClose={() => setSelectedNotice(null)} title="" size="lg" showCloseButton={false}>
+        {selectedNotice && (
+          <div className="relative -m-5">
+            {selectedNotice.image_url ? (
+              <div className="relative w-full h-48 sm:h-64">
+                <img src={selectedNotice.image_url} alt="Banner" className="w-full h-full object-cover" />
+                <div className="absolute inset-0 bg-gradient-to-t from-gray-900 to-transparent" />
+                <button onClick={() => setSelectedNotice(null)} className="absolute top-4 right-4 p-2 bg-black/50 text-white rounded-full backdrop-blur"><X className="w-5 h-5" /></button>
+                <h2 className="absolute bottom-4 left-4 text-2xl font-bold text-white drop-shadow-lg">{selectedNotice.title}</h2>
+              </div>
+            ) : (
+              <div className="p-5 pb-0 flex justify-between items-start">
+                <h2 className="text-2xl font-bold text-gray-800 dark:text-white">{selectedNotice.title}</h2>
+                <button onClick={() => setSelectedNotice(null)} className="p-2 bg-gray-100 dark:bg-gray-800 rounded-full"><X className="w-5 h-5" /></button>
+              </div>
+            )}
+            
+            <div className="p-5 space-y-4 bg-white dark:bg-gray-800">
+              <p className="text-sm text-gray-600 dark:text-gray-300 leading-relaxed whitespace-pre-wrap">
+                {selectedNotice.description || selectedNotice.content}
+              </p>
+              
+              {selectedNotice.buttons && selectedNotice.buttons.length > 0 && (
+                <div className="space-y-2 mt-4 pt-4 border-t border-gray-100 dark:border-gray-700">
+                  {selectedNotice.buttons.map((btn, i) => (
+                    <a key={i} href={btn.link} target="_blank" rel="noreferrer" className="block">
+                      <Button variant="primary" fullWidth rightIcon={ChevronRight}>{btn.label}</Button>
+                    </a>
+                  ))}
                 </div>
               )}
-              <h3 className="text-xl font-bold text-white mb-2">{selectedNotice.title}</h3>
-              <p className="text-sm text-gray-300 leading-relaxed whitespace-pre-wrap">{selectedNotice.content}</p>
-            </div>
-            <div className="p-4 border-t border-gray-800 bg-gray-900/50">
-              <button onClick={() => setSelectedNotice(null)} className="w-full py-2.5 bg-gray-800 text-white font-bold rounded-xl hover:bg-gray-700 transition">Close</button>
             </div>
           </div>
-        </div>
-      )}
+        )}
+      </Modal>
     </div>
   );
 };
-
 export default Home;
