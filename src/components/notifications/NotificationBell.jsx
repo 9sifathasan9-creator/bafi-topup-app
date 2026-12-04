@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { createPortal } from 'react-dom';
 import { Bell } from 'lucide-react';
 import { useNotifications } from '../../hooks/useNotifications';
 import NotificationList from './NotificationList';
@@ -17,7 +18,12 @@ const NotificationBell = () => {
           </span>
         )}
       </button>
-      <NotificationList isOpen={isOpen} onClose={() => setIsOpen(false)} />
+
+      {/* React Portal ব্যবহার করে পুরো স্ক্রিনের উপরে নিয়ে যাওয়া হচ্ছে */}
+      {isOpen && createPortal(
+        <NotificationList isOpen={isOpen} onClose={() => setIsOpen(false)} />,
+        document.body
+      )}
     </>
   );
 };
