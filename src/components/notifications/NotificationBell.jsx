@@ -18,8 +18,6 @@ const NotificationBell = () => {
           </span>
         )}
       </button>
-
-      {/* React Portal ব্যবহার করে পুরো স্ক্রিনের উপরে নিয়ে যাওয়া হচ্ছে */}
       {isOpen && createPortal(
         <NotificationList isOpen={isOpen} onClose={() => setIsOpen(false)} />,
         document.body

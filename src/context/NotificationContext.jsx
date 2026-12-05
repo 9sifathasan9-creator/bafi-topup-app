@@ -42,6 +42,13 @@ export const NotificationProvider = ({ children }) => {
     await supabase.from('notifications').delete().eq('id', id);
   }, []);
 
+  
+  const markAsRead = useCallback(async (id) => {
+    setNotifications((prev) => prev.map((n) => n.id === id ? { ...n, is_read: true } : n));
+    const { data: { user } } = await supabase.auth.getUser();
+    if (user) await supabase.from('notifications').update({ is_read: true }).eq('id', id);
+  }, []);
+
   const markAllRead = useCallback(async () => {
     setNotifications((prev) => prev.map((n) => ({ ...n, is_read: true })));
     const { data: { user } } = await supabase.auth.getUser();
@@ -62,7 +69,7 @@ export const NotificationProvider = ({ children }) => {
   return (
     <NotificationContext.Provider value={{ 
       notifications, toasts, addNotification, showSuccess, showError, showWarning, showInfo, 
-      markAllRead, clearAll, unreadCount: notifications.filter(n => !n.is_read).length 
+      markAsRead, markAllRead, clearAll, unreadCount: notifications.filter(n => !n.is_read).length 
     }}>
       {children}
     </NotificationContext.Provider>
