@@ -18,15 +18,14 @@ const Home = () => {
 
   const touchStartX = useRef(null); const touchEndX = useRef(null);
 
-  // রিয়েল-টাইম ডাটা ফেচ
   useEffect(() => {
     const fetchNotices = async () => {
       const { data, error } = await supabase.from('notices').select('*').order('created_at', { ascending: false }).limit(5);
+      if (error) console.error('Error fetching notices:', error);
       if (!error && data) setNotices(data);
     };
     fetchNotices();
 
-    // সুপাবেজ রিয়েল-টাইম সাবস্ক্রিপশন (অ্যাডমিন আপডেট করলেই ইউজার দেখতে পাবে)
     const subscription = supabase
       .channel('public:notices')
       .on('postgres_changes', { event: '*', schema: 'public', table: 'notices' }, () => {
@@ -37,7 +36,6 @@ const Home = () => {
     return () => { supabase.removeChannel(subscription); };
   }, []);
 
-  // অটো স্লাইডার
   useEffect(() => {
     if (notices.length <= 1 || isInteracting) return;
     const interval = setInterval(() => setCurrentNotice((prev) => (prev + 1) % notices.length), 4000);
@@ -73,27 +71,30 @@ const Home = () => {
             <div className="w-full max-w-2xl mx-auto mb-6 mt-2 relative">
               <div className="overflow-hidden rounded-2xl border border-gray-200 dark:border-gray-700 shadow-lg touch-pan-y relative bg-white dark:bg-gray-800" onTouchStart={handleTouchStart} onTouchMove={handleTouchMove} onTouchEnd={handleTouchEnd}>
                 <div className="flex transition-transform duration-500 ease-in-out h-full" style={{ transform: `translateX(-${currentNotice * 100}%)` }}>
-                  {notices.map((notice) => (
-                    <div key={notice.id} onClick={() => setSelectedNotice(notice)} className="w-full flex-shrink-0 cursor-pointer flex flex-col">
-                      
-                      {/* শুধুমাত্র ইমেজের জন্য জায়গা */}
-                      <div className="relative w-full aspect-[16/9] sm:aspect-[2.5/1] bg-gray-100 dark:bg-gray-900">
-                        {notice.banner_image ? (
-                          <img src={notice.banner_image} alt="Notice" className="w-full h-full object-cover" />
-                        ) : (
-                          <div className="w-full h-full bg-gradient-to-br from-purple-900 to-indigo-900 flex items-center justify-center"><Megaphone className="w-12 h-12 text-white/20" /></div>
-                        )}
-                        <span className="absolute top-2 left-2 bg-red-500 text-white text-[10px] font-bold px-2 py-0.5 rounded animate-pulse">LIVE</span>
-                      </div>
+                  {notices.map((notice) => {
+                    const imgUrl = notice.banner_image || notice.image_url;
+                    const shortDesc = notice.short_content || notice.content || 'Click to read more...';
+                    
+                    return (
+                      <div key={notice.id} onClick={() => setSelectedNotice(notice)} className="w-full flex-shrink-0 cursor-pointer flex flex-col">
+                        {/* ইমেজের জায়গা */}
+                        <div className="relative w-full aspect-[16/9] sm:aspect-[2.5/1] bg-gray-100 dark:bg-gray-900">
+                          {imgUrl ? (
+                            <img src={imgUrl} alt="Notice" className="w-full h-full object-cover" />
+                          ) : (
+                            <div className="w-full h-full bg-gradient-to-br from-purple-900 to-indigo-900 flex items-center justify-center"><Megaphone className="w-12 h-12 text-white/20" /></div>
+                          )}
+                          <span className="absolute top-2 left-2 bg-red-500 text-white text-[10px] font-bold px-2 py-0.5 rounded animate-pulse">LIVE</span>
+                        </div>
 
-                      {/* ইমেজের নিচে আলাদা জায়গায় টাইটেল */}
-                      <div className="p-4 text-left">
-                        <h3 className="text-gray-900 dark:text-white font-bold text-lg leading-tight line-clamp-1">{notice.title}</h3>
-                        <p className="text-gray-500 dark:text-gray-400 text-sm line-clamp-2 mt-1">{notice.short_content || 'Click to read more details...'}</p>
+                        {/* ইমেজের নিচে টাইটেল */}
+                        <div className="p-4 text-left">
+                          <h3 className="text-gray-900 dark:text-white font-bold text-lg leading-tight line-clamp-1">{notice.title}</h3>
+                          <p className="text-gray-500 dark:text-gray-400 text-sm line-clamp-2 mt-1">{shortDesc}</p>
+                        </div>
                       </div>
-
-                    </div>
-                  ))}
+                    );
+                  })}
                 </div>
               </div>
               
@@ -119,70 +120,73 @@ const Home = () => {
         </div>
       </section>
 
-      {/* eFootball Style Notice Details Modal */}
+      {/* Notice Details Modal */}
       <Modal isOpen={!!selectedNotice} onClose={() => setSelectedNotice(null)} title="" size="lg" showCloseButton={false}>
         {selectedNotice && (
           <div className="relative -m-5">
-            
-            {/* ফুল ডিটেইলস ইমেজ */}
-            {selectedNotice.full_details_image ? (
-              <div className="relative w-full aspect-video sm:aspect-[2.5/1]">
-                <img src={selectedNotice.full_details_image} alt="Banner" className="w-full h-full object-cover" />
-                <div className="absolute inset-0 bg-gradient-to-t from-gray-900 via-black/40 to-transparent" />
-                <button onClick={() => setSelectedNotice(null)} className="absolute top-4 right-4 p-2 bg-black/50 text-white rounded-full backdrop-blur z-10"><X className="w-5 h-5" /></button>
-                
-                {/* ইমেজের উপরে বা ভেতরে টাইটেল */}
-                {(selectedNotice.full_title_position === 'on' || selectedNotice.full_title_position === 'inside') && (
-                  <h2 className={`absolute left-4 text-2xl sm:text-3xl font-black text-white drop-shadow-lg z-10 ${selectedNotice.full_title_position === 'on' ? 'top-4' : 'bottom-4'}`}>
-                    {selectedNotice.title}
-                  </h2>
-                )}
-              </div>
-            ) : (
-              <div className="p-5 pb-0 flex justify-between items-start">
-                <h2 className="text-2xl font-bold text-gray-800 dark:text-white">{selectedNotice.title}</h2>
-                <button onClick={() => setSelectedNotice(null)} className="p-2 bg-gray-100 dark:bg-gray-800 rounded-full"><X className="w-5 h-5" /></button>
-              </div>
-            )}
-            
-            <div className="p-5 space-y-4 bg-white dark:bg-gray-800">
-              {/* ইমেজের নিচে টাইটেল */}
-              {(!selectedNotice.full_details_image || selectedNotice.full_title_position === 'under') && (
-                <h2 className="text-2xl font-bold text-gray-800 dark:text-white mb-2">{selectedNotice.title}</h2>
-              )}
-
-              <p className="text-sm text-gray-600 dark:text-gray-300 leading-relaxed whitespace-pre-wrap">{selectedNotice.description || selectedNotice.short_content}</p>
+            {(() => {
+              const fullImg = selectedNotice.full_details_image || selectedNotice.banner_image || selectedNotice.image_url;
+              const fullDesc = selectedNotice.description || selectedNotice.content;
+              const hasButtons = selectedNotice.buttons && selectedNotice.buttons.length > 0;
               
-              {/* বাটন পজিশন (নিচে) */}
-              {selectedNotice.button_position === 'under' && selectedNotice.buttons && selectedNotice.buttons.length > 0 && (
-                <div className="space-y-2 mt-4 pt-4 border-t border-gray-100 dark:border-gray-700">
-                  {selectedNotice.buttons.map((btn, i) => (
-                    <a key={i} href={btn.link} target="_blank" rel="noreferrer" className="block">
-                      <button className="w-full flex items-center justify-center gap-2 py-3 px-4 rounded-xl font-bold text-sm transition shadow-lg bg-gradient-to-r from-purple-600 to-blue-600 text-white hover:shadow-xl">
-                        {btn.icon && <img src={btn.icon} className="w-5 h-5 rounded-full object-cover" />}
-                        {btn.name}
-                        {!btn.icon && <ExternalLink className="w-4 h-4" />}
-                      </button>
-                    </a>
-                  ))}
-                </div>
-              )}
-            </div>
+              return (
+                <>
+                  {fullImg ? (
+                    <div className="relative w-full aspect-video sm:aspect-[2.5/1]">
+                      <img src={fullImg} alt="Banner" className="w-full h-full object-cover" />
+                      <div className="absolute inset-0 bg-gradient-to-t from-gray-900 via-black/40 to-transparent" />
+                      <button onClick={() => setSelectedNotice(null)} className="absolute top-4 right-4 p-2 bg-black/50 text-white rounded-full backdrop-blur z-10"><X className="w-5 h-5" /></button>
+                      
+                      {(selectedNotice.full_title_position === 'on' || selectedNotice.full_title_position === 'inside') && (
+                        <h2 className={`absolute left-4 text-2xl sm:text-3xl font-black text-white drop-shadow-lg z-10 ${selectedNotice.full_title_position === 'on' ? 'top-4' : 'bottom-4'}`}>
+                          {selectedNotice.title}
+                        </h2>
+                      )}
+                    </div>
+                  ) : (
+                    <div className="p-5 pb-0 flex justify-between items-start">
+                      <h2 className="text-2xl font-bold text-gray-800 dark:text-white">{selectedNotice.title}</h2>
+                      <button onClick={() => setSelectedNotice(null)} className="p-2 bg-gray-100 dark:bg-gray-800 rounded-full"><X className="w-5 h-5" /></button>
+                    </div>
+                  )}
+                  
+                  <div className="p-5 space-y-4 bg-white dark:bg-gray-800">
+                    {(!fullImg || selectedNotice.full_title_position === 'under') && (
+                      <h2 className="text-2xl font-bold text-gray-800 dark:text-white mb-2">{selectedNotice.title}</h2>
+                    )}
 
-            {/* বাটন পজিশন (ইমেজের ভেতরে) */}
-            {selectedNotice.button_position === 'inside' && selectedNotice.buttons && selectedNotice.buttons.length > 0 && (
-              <div className="absolute bottom-4 left-4 right-4 z-10 space-y-2">
-                {selectedNotice.buttons.map((btn, i) => (
-                  <a key={i} href={btn.link} target="_blank" rel="noreferrer" className="block">
-                    <button className="w-full flex items-center justify-center gap-2 py-3 px-4 rounded-xl font-bold text-sm transition shadow-lg bg-white/90 text-purple-800 backdrop-blur-md">
-                      {btn.icon && <img src={btn.icon} className="w-5 h-5 rounded-full object-cover" />}
-                      {btn.name}
-                    </button>
-                  </a>
-                ))}
-              </div>
-            )}
-            
+                    <p className="text-sm text-gray-600 dark:text-gray-300 leading-relaxed whitespace-pre-wrap">{fullDesc}</p>
+                    
+                    {selectedNotice.button_position === 'under' && hasButtons && (
+                      <div className="space-y-2 mt-4 pt-4 border-t border-gray-100 dark:border-gray-700">
+                        {selectedNotice.buttons.map((btn, i) => (
+                          <a key={i} href={btn.link} target="_blank" rel="noreferrer" className="block">
+                            <button className="w-full flex items-center justify-center gap-2 py-3 px-4 rounded-xl font-bold text-sm transition shadow-lg bg-gradient-to-r from-purple-600 to-blue-600 text-white hover:shadow-xl">
+                              {btn.icon && <img src={btn.icon} className="w-5 h-5 rounded-full object-cover" />}
+                              {btn.name || 'Click Here'}
+                              {!btn.icon && <ExternalLink className="w-4 h-4" />}
+                            </button>
+                          </a>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+
+                  {selectedNotice.button_position === 'inside' && hasButtons && (
+                    <div className="absolute bottom-4 left-4 right-4 z-10 space-y-2">
+                      {selectedNotice.buttons.map((btn, i) => (
+                        <a key={i} href={btn.link} target="_blank" rel="noreferrer" className="block">
+                          <button className="w-full flex items-center justify-center gap-2 py-3 px-4 rounded-xl font-bold text-sm transition shadow-lg bg-white/90 text-purple-800 backdrop-blur-md">
+                            {btn.icon && <img src={btn.icon} className="w-5 h-5 rounded-full object-cover" />}
+                            {btn.name || 'Click Here'}
+                          </button>
+                        </a>
+                      ))}
+                    </div>
+                  )}
+                </>
+              );
+            })()}
           </div>
         )}
       </Modal>

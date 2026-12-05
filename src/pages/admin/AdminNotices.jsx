@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { Plus, Edit, Trash2, Upload, Image as ImageIcon, X } from 'lucide-react';
+import { Plus, Edit, Trash2, Upload, X } from 'lucide-react';
 import { useNotifications } from '../../hooks/useNotifications';
 import { getNotices, addNotice, updateNotice, deleteNotice, uploadImage } from '../../supabaseClient';
 import Button from '../../components/ui/Button';
@@ -28,11 +28,28 @@ const AdminNotices = () => {
   const btnIconInputRef = useRef(null);
   const [activeBtnIndex, setActiveBtnIndex] = useState(null);
 
-  const fetchNotices = async () => { setLoading(true); const data = await getNotices(); setNotices(data || []); setLoading(false); };
+  const fetchNotices = async () => { 
+    setLoading(true); 
+    const data = await getNotices(); 
+    setNotices(data || []); 
+    setLoading(false); 
+  };
+  
   useEffect(() => { fetchNotices(); }, []);
 
   const openAdd = () => { setEditing(null); setForm(defaultForm); setModalOpen(true); };
-  const openEdit = (notice) => { setEditing(notice); setForm({ ...defaultForm, ...notice }); setModalOpen(true); };
+  const openEdit = (notice) => { 
+    setEditing(notice); 
+    // পুরনো ডাটা থাকলে সেটাও ম্যাপ করে নেওয়া হচ্ছে
+    setForm({ 
+      ...defaultForm, 
+      ...notice,
+      short_content: notice.short_content || notice.content || '',
+      banner_image: notice.banner_image || notice.image_url || '',
+      description: notice.description || notice.content || '',
+    }); 
+    setModalOpen(true); 
+  };
 
   const handleUpload = async (e, field, index = null) => {
     const file = e.target.files?.[0]; if (!file) return;
@@ -54,11 +71,30 @@ const AdminNotices = () => {
   const handleSave = async () => {
     if (!form.title.trim()) return notifyError('Title required');
     setSaving(true);
+    
+    // পুরনো স্কিমার সাথে কম্প্যাটিবল করার জন্য ফলব্যাক
+    const payload = {
+      ...form,
+      image_url: form.banner_image, 
+      content: form.short_content || form.description 
+    };
+
     try {
-      if (editing) { await updateNotice(editing.id, form); notifySuccess('Updated!'); }
-      else { await addNotice(form); notifySuccess('Added!'); }
+      if (editing) { 
+        const res = await updateNotice(editing.id, payload); 
+        if (!res) throw new Error('Failed to update. Database columns missing?');
+        notifySuccess('Updated!'); 
+      } else { 
+        const res = await addNotice(payload); 
+        if (!res) throw new Error('Failed to add. Database columns missing?');
+        notifySuccess('Added!'); 
+      }
       setModalOpen(false); fetchNotices();
-    } catch (err) { notifyError(err.message); } finally { setSaving(false); }
+    } catch (err) { 
+      notifyError(err.message || 'Save failed'); 
+    } finally { 
+      setSaving(false); 
+    }
   };
 
   return (
@@ -67,6 +103,7 @@ const AdminNotices = () => {
         <div><h1 className="text-xl font-bold text-white">Manage Notice Board</h1></div>
         <Button variant="primary" size="sm" leftIcon={Plus} onClick={openAdd}>Add Notice</Button>
       </div>
+      
       {loading ? <Card variant="gaming" padding="lg" className="text-center text-white">Loading...</Card> : notices.map((notice) => (
         <Card key={notice.id} variant="gaming" padding="md" className="mb-3">
           <div className="flex items-start justify-between gap-3">
@@ -86,7 +123,6 @@ const AdminNotices = () => {
       <Modal isOpen={modalOpen} onClose={() => setModalOpen(false)} title={editing ? 'Edit Notice' : 'Add Notice'} size="lg">
         <div className="space-y-6 max-h-[75vh] overflow-y-auto pr-2 pb-4">
           
-          {/* ১. টাইটেল সেকশন */}
           <div className="bg-gray-800/50 p-4 rounded-xl border border-gray-700">
             <h3 className="text-sm font-bold text-purple-400 mb-3">1. Title Section</h3>
             <Input label="Title" value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} />
@@ -96,7 +132,6 @@ const AdminNotices = () => {
             </div>
           </div>
 
-          {/* ২. ব্যানার সেকশন */}
           <div className="bg-gray-800/50 p-4 rounded-xl border border-gray-700">
             <h3 className="text-sm font-bold text-purple-400 mb-3">2. Banner / First View</h3>
             <div className="flex gap-2 mb-3">
@@ -113,7 +148,6 @@ const AdminNotices = () => {
             </div>
           </div>
 
-          {/* ৩. ফুল ডিটেইলস সেকশন */}
           <div className="bg-gray-800/50 p-4 rounded-xl border border-gray-700 space-y-3">
             <h3 className="text-sm font-bold text-purple-400 mb-3">3. Full Details Section</h3>
             <div>
