@@ -1,14 +1,21 @@
-import React, { useState } from 'react';
-import { Bell, ChevronLeft, CheckCircle, Info, Check } from 'lucide-react';
+import React, { useState, useRef } from 'react';
+import { Bell, ChevronLeft, CheckCircle, Check, Trash2, ChevronRight } from 'lucide-react';
 import { useNotifications } from '../../hooks/useNotifications';
 import { useLanguage } from '../../context/LanguageContext';
 import { formatRelativeTime } from '../../utils/formatters';
 
 const NotificationList = ({ isOpen, onClose }) => {
-  const { notifications, markAsRead, markAllRead } = useNotifications(); // markAsRead ব্যবহার করা হয়েছে
+  const { notifications, markAsRead, markAllRead, deleteLocalNotifications } = useNotifications();
   const { language } = useLanguage();
   
-  const [selectedNotification, setSelectedNotification] = useState(null);
+  const [selectedIds, setSelectedIds] = useState([]);
+  const [isSelecting, setIsSelecting] = useState(false);
+  const longPressTimer = useRef(null);
+
+  // স্লাইডার স্টেট
+  const [currentIndex, setCurrentIndex] = useState(null);
+  const touchStartX = useRef(null);
+  const touchEndX = useRef(null);
 
   if (!isOpen) return null;
 
@@ -18,95 +25,122 @@ const NotificationList = ({ isOpen, onClose }) => {
     return msgObj[language] || msgObj['en'] || msgObj['bn'] || 'Notification';
   };
 
-  // নোটিফিকেশনে ক্লিক করলে ডিটেইলস ভিউ ওপেন হবে এবং Read মার্ক হবে
-  const handleNotificationClick = async (notif) => {
-    setSelectedNotification(notif);
-    if (!notif.is_read) {
-      await markAsRead(notif.id);
+  const handlePressStart = (id) => {
+    longPressTimer.current = setTimeout(() => { setIsSelecting(true); setSelectedIds([id]); }, 600);
+  };
+  const handlePressEnd = () => clearTimeout(longPressTimer.current);
+
+  const handleToggleSelect = (id) => {
+    if (!isSelecting) return;
+    setSelectedIds(prev => prev.includes(id) ? prev.filter(item => item !== id) : [...prev, id]);
+  };
+
+  const handleDeleteSelected = async () => {
+    if (selectedIds.length === 0) return;
+    await deleteLocalNotifications(selectedIds);
+    setSelectedIds([]); setIsSelecting(false);
+  };
+
+  const openMessage = async (index) => {
+    setCurrentIndex(index);
+    const notif = notifications[index];
+    if (!notif.is_read) await markAsRead(notif.id);
+  };
+
+  // টাচ স্লাইডার লজিক
+  const handleTouchStart = (e) => { touchStartX.current = e.targetTouches[0].clientX; };
+  const handleTouchEnd = (e) => {
+    touchEndX.current = e.changedTouches[0].clientX;
+    if (touchStartX.current - touchEndX.current > 50 && currentIndex < notifications.length - 1) {
+      openMessage(currentIndex + 1); // বামে স্লাইড (পরের মেসেজ)
+    }
+    if (touchStartX.current - touchEndX.current < -50 && currentIndex > 0) {
+      openMessage(currentIndex - 1); // ডানে স্লাইড (আগের মেসেজ)
     }
   };
 
-  // --- ডিটেইলস ভিউ (Full Screen Message) ---
-  if (selectedNotification) {
+  // --- ডিটেইলস ভিউ (স্লাইডারসহ) ---
+  if (currentIndex !== null) {
+    const notif = notifications[currentIndex];
     return (
-      <div className="fixed inset-0 z-[99999] bg-white dark:bg-gray-900 flex flex-col animate-slide-left">
-        <div className="flex items-center gap-3 px-4 py-3 bg-gray-50 dark:bg-gray-800 border-b border-gray-200 dark:border-gray-700 flex-shrink-0">
-          <button onClick={() => setSelectedNotification(null)} className="p-1.5 bg-white dark:bg-gray-700 rounded-full shadow-sm border border-gray-200 dark:border-gray-600">
-            <ChevronLeft className="w-6 h-6 text-gray-700 dark:text-gray-300" />
-          </button>
-          <h1 className="text-lg font-bold text-gray-800 dark:text-white">Message Details</h1>
+      <div className="fixed inset-0 z-[99999] bg-white dark:bg-gray-900 flex flex-col animate-slide-left" onTouchStart={handleTouchStart} onTouchEnd={handleTouchEnd}>
+        <div className="flex items-center justify-between px-4 py-3 bg-gray-50 dark:bg-gray-800 border-b border-gray-200 dark:border-gray-700 flex-shrink-0">
+          <button onClick={() => setCurrentIndex(null)} className="p-1.5 bg-white dark:bg-gray-700 rounded-full shadow-sm"><ChevronLeft className="w-6 h-6 text-gray-700 dark:text-gray-300" /></button>
+          
+          {/* আগের এবং পরের মেসেজ বাটন (মোবাইলে সুবিধার জন্য) */}
+          <div className="flex items-center gap-2">
+            <button onClick={() => currentIndex > 0 && openMessage(currentIndex - 1)} disabled={currentIndex === 0} className="p-2 disabled:opacity-30"><ChevronLeft className="w-5 h-5 text-gray-500" /></button>
+            <span className="text-xs font-bold text-gray-400">{currentIndex + 1} / {notifications.length}</span>
+            <button onClick={() => currentIndex < notifications.length - 1 && openMessage(currentIndex + 1)} disabled={currentIndex === notifications.length - 1} className="p-2 disabled:opacity-30"><ChevronRight className="w-5 h-5 text-gray-500" /></button>
+          </div>
         </div>
         
         <div className="flex-1 overflow-y-auto p-6 flex flex-col items-center">
           <div className="w-full max-w-lg bg-gray-50 dark:bg-gray-800 rounded-2xl p-6 border border-gray-100 dark:border-gray-700 shadow-sm">
-             {selectedNotification.image_url && (
-                <img src={selectedNotification.image_url} alt="Notice" className="w-full h-48 object-cover rounded-xl mb-6 shadow-md" />
-             )}
-             <h2 className="text-2xl font-bold text-gray-900 dark:text-white mb-2">{selectedNotification.title || 'System Notice'}</h2>
-             <p className="text-xs text-gray-500 mb-6">{formatRelativeTime(selectedNotification.created_at)}</p>
-             
-             <div className="prose dark:prose-invert max-w-none text-gray-700 dark:text-gray-300 leading-relaxed whitespace-pre-wrap">
-                {getMessage(selectedNotification.message)}
-             </div>
+             {notif.image_url && <img src={notif.image_url} alt="Notice" className="w-full h-48 object-cover rounded-xl mb-6 shadow-md" />}
+             <h2 className="text-2xl font-bold text-gray-900 dark:text-white mb-2">{notif.title || 'System Notice'}</h2>
+             <p className="text-xs text-gray-500 mb-6">{formatRelativeTime(notif.created_at)}</p>
+             <div className="prose dark:prose-invert max-w-none text-gray-700 dark:text-gray-300 leading-relaxed whitespace-pre-wrap">{getMessage(notif.message)}</div>
           </div>
         </div>
       </div>
     );
   }
 
-  // --- লিস্ট ভিউ (Messaging App Style) ---
+  // --- লিস্ট ভিউ ---
   return (
     <div className="fixed inset-0 z-[99999] bg-[#f3f4f6] dark:bg-gray-900 flex flex-col animate-slide-up">
-      
-      {/* হেডার */}
       <div className="flex items-center justify-between px-4 py-3 bg-white dark:bg-gray-800 border-b border-gray-200 dark:border-gray-700 flex-shrink-0 shadow-sm">
         <div className="flex items-center gap-3">
-          <button onClick={onClose} className="p-1.5 bg-gray-100 dark:bg-gray-700 rounded-full hover:bg-gray-200 transition">
-            <ChevronLeft className="w-6 h-6 text-gray-700 dark:text-gray-300" />
-          </button>
-          <h1 className="text-xl font-bold text-gray-800 dark:text-white">Notifications</h1>
+          <button onClick={onClose} className="p-1.5 bg-gray-100 dark:bg-gray-700 rounded-full hover:bg-gray-200 transition"><ChevronLeft className="w-6 h-6 text-gray-700 dark:text-gray-300" /></button>
+          <h1 className="text-xl font-bold text-gray-800 dark:text-white">{isSelecting ? `${selectedIds.length} Selected` : 'Notifications'}</h1>
         </div>
-        <button onClick={markAllRead} className="text-xs font-bold text-purple-600 dark:text-purple-400 flex items-center gap-1 bg-purple-50 dark:bg-purple-900/20 px-3 py-1.5 rounded-lg">
-          <CheckCircle className="w-4 h-4" /> Mark all read
-        </button>
+        
+        {isSelecting ? (
+          <button onClick={handleDeleteSelected} className="p-2 text-red-600 bg-red-50 dark:bg-red-900/30 rounded-lg"><Trash2 className="w-5 h-5" /></button>
+        ) : (
+          <button onClick={markAllRead} className="text-xs font-bold text-purple-600 dark:text-purple-400 flex items-center gap-1 bg-purple-50 dark:bg-purple-900/20 px-3 py-1.5 rounded-lg"><CheckCircle className="w-4 h-4" /> Mark all read</button>
+        )}
       </div>
 
-      {/* লিস্ট ভিউ */}
       <div className="flex-1 overflow-y-auto p-4 space-y-2 pb-24">
         {notifications.length === 0 ? (
           <div className="py-20 text-center"><Bell className="w-16 h-16 text-gray-300 mx-auto mb-4" /><p className="text-gray-500 text-lg">No notifications yet</p></div>
         ) : (
-          notifications.map((notif) => (
-            <div 
-              key={notif.id}
-              onClick={() => handleNotificationClick(notif)}
-              className={`relative p-4 rounded-xl border transition-all cursor-pointer flex gap-3 items-center ${
-                !notif.is_read 
-                  ? 'bg-white dark:bg-gray-800 border-blue-300 dark:border-blue-700 shadow-sm' 
-                  : 'bg-gray-50 dark:bg-gray-800/50 border-transparent opacity-75 hover:opacity-100'
-              }`}
-            >
-              <div className={`w-10 h-10 rounded-full flex items-center justify-center flex-shrink-0 ${!notif.is_read ? 'bg-purple-100 dark:bg-purple-900/30 text-purple-600' : 'bg-gray-200 dark:bg-gray-700 text-gray-500'}`}>
-                <Bell className="w-5 h-5" />
-              </div>
-              
-              <div className="flex-1 min-w-0 pr-4">
-                <div className="flex justify-between items-baseline mb-0.5">
-                  <h3 className={`text-sm truncate ${!notif.is_read ? 'font-bold text-gray-900 dark:text-white' : 'font-medium text-gray-700 dark:text-gray-300'}`}>
-                    {notif.title || 'System Notice'}
-                  </h3>
-                  <span className="text-[10px] text-gray-400 whitespace-nowrap ml-2">{formatRelativeTime(notif.created_at)}</span>
+          notifications.map((notif, idx) => {
+            const isSelected = selectedIds.includes(notif.id);
+            return (
+              <div 
+                key={notif.id}
+                onMouseDown={() => handlePressStart(notif.id)} onMouseUp={handlePressEnd} onMouseLeave={handlePressEnd}
+                onTouchStart={() => handlePressStart(notif.id)} onTouchEnd={handlePressEnd}
+                onClick={() => { if (isSelecting) handleToggleSelect(notif.id); else openMessage(idx); }}
+                className={`relative p-4 rounded-xl border transition-all cursor-pointer flex gap-3 items-center ${
+                  isSelected ? 'border-purple-500 bg-purple-50 dark:bg-purple-900/20' : 
+                  !notif.is_read ? 'bg-white dark:bg-gray-800 border-blue-300 dark:border-blue-700 shadow-sm' : 'bg-gray-50 dark:bg-gray-800/50 border-transparent opacity-75 hover:opacity-100'
+                }`}
+              >
+                {isSelecting ? (
+                  <div className={`w-6 h-6 rounded-full border-2 flex items-center justify-center flex-shrink-0 ${isSelected ? 'bg-purple-600 border-purple-600' : 'border-gray-300'}`}>
+                    {isSelected && <Check className="w-4 h-4 text-white" />}
+                  </div>
+                ) : (
+                  <div className={`w-10 h-10 rounded-full flex items-center justify-center flex-shrink-0 ${!notif.is_read ? 'bg-purple-100 dark:bg-purple-900/30 text-purple-600' : 'bg-gray-200 dark:bg-gray-700 text-gray-500'}`}>
+                    <Bell className="w-5 h-5" />
+                  </div>
+                )}
+                
+                <div className="flex-1 min-w-0 pr-4">
+                  <div className="flex justify-between items-baseline mb-0.5">
+                    <h3 className={`text-sm truncate ${!notif.is_read ? 'font-bold text-gray-900 dark:text-white' : 'font-medium text-gray-700 dark:text-gray-300'}`}>{notif.title || 'System Notice'}</h3>
+                    <span className="text-[10px] text-gray-400 whitespace-nowrap ml-2">{formatRelativeTime(notif.created_at)}</span>
+                  </div>
+                  <p className={`text-xs truncate ${!notif.is_read ? 'text-gray-600 dark:text-gray-400 font-medium' : 'text-gray-500'}`}>{getMessage(notif.message)}</p>
                 </div>
-                <p className={`text-xs truncate ${!notif.is_read ? 'text-gray-600 dark:text-gray-400 font-medium' : 'text-gray-500'}`}>
-                  {getMessage(notif.message)}
-                </p>
+                {!isSelecting && !notif.is_read && <div className="w-2.5 h-2.5 bg-purple-500 rounded-full flex-shrink-0"></div>}
               </div>
-
-              {!notif.is_read && (
-                <div className="w-2.5 h-2.5 bg-purple-500 rounded-full flex-shrink-0"></div>
-              )}
-            </div>
-          ))
+            );
+          })
         )}
       </div>
     </div>

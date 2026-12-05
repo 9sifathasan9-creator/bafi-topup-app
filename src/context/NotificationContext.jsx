@@ -12,7 +12,7 @@ export const NotificationProvider = ({ children }) => {
     const { data: { user } } = await supabase.auth.getUser();
     if (!user) return;
     const { data } = await supabase.from('notifications').select('*').eq('user_id', user.id).order('created_at', { ascending: false });
-    if (data) setNotifications(data);
+    if (data) setNotifications(data.filter(n => !n.deleted_by_user));
   }, []);
 
   useEffect(() => { 
@@ -43,6 +43,14 @@ export const NotificationProvider = ({ children }) => {
   }, []);
 
   
+  
+  const deleteLocalNotifications = useCallback(async (ids) => {
+    setNotifications((prev) => prev.filter((n) => !ids.includes(n.id)));
+    for (const id of ids) {
+      await supabase.from('notifications').update({ deleted_by_user: true }).eq('id', id);
+    }
+  }, []);
+
   const markAsRead = useCallback(async (id) => {
     setNotifications((prev) => prev.map((n) => n.id === id ? { ...n, is_read: true } : n));
     const { data: { user } } = await supabase.auth.getUser();
@@ -69,7 +77,7 @@ export const NotificationProvider = ({ children }) => {
   return (
     <NotificationContext.Provider value={{ 
       notifications, toasts, addNotification, showSuccess, showError, showWarning, showInfo, 
-      markAsRead, markAllRead, clearAll, unreadCount: notifications.filter(n => !n.is_read).length 
+      markAsRead, markAllRead, deleteLocalNotifications, clearAll, unreadCount: notifications.filter(n => !n.is_read).length 
     }}>
       {children}
     </NotificationContext.Provider>
