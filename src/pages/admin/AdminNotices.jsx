@@ -15,7 +15,6 @@ const AdminNotices = () => {
   const [editing, setEditing] = useState(null);
   const [saving, setSaving] = useState(false);
 
-  // টাইটেল এবং শর্ট কন্টেন্ট বাদ দেওয়া হয়েছে
   const defaultForm = { 
     banner_image: '', 
     full_details_image: '', 
@@ -80,26 +79,27 @@ const AdminNotices = () => {
     if (!form.banner_image) return notifyError('Banner Image is required');
     setSaving(true);
     
-    // পুরনো ডাটাবেস কলামের সাথে কম্প্যাটিবল রাখার জন্য খালি স্ট্রিং পাঠানো হচ্ছে
+    // পুরনো কলামগুলোতে ডিফল্ট মান পাঠানো হচ্ছে যাতে ডাটাবেস এরর না দেয়
     const payload = {
       ...form,
       title: 'Notice', 
-      content: '',
+      content: 'Click to view details',
       image_url: form.banner_image
     };
 
     try {
       if (editing) { 
         const res = await updateNotice(editing.id, payload); 
-        if (!res) throw new Error('Failed to update.');
+        if (!res) throw new Error('Failed to update. Check console.');
         notifySuccess('Updated!'); 
       } else { 
         const res = await addNotice(payload); 
-        if (!res) throw new Error('Failed to add.');
+        if (!res) throw new Error('Failed to add. Check console.');
         notifySuccess('Added!'); 
       }
       setModalOpen(false); fetchNotices();
     } catch (err) { 
+      console.error("Save Error:", err);
       notifyError(err.message || 'Save failed'); 
     } finally { 
       setSaving(false); 
@@ -131,7 +131,6 @@ const AdminNotices = () => {
       <Modal isOpen={modalOpen} onClose={() => setModalOpen(false)} title={editing ? 'Edit Notice' : 'Add Notice'} size="lg">
         <div className="space-y-6 max-h-[75vh] overflow-y-auto pr-2 pb-4">
           
-          {/* ১. ইমেজ সেকশন */}
           <div className="bg-gray-800/50 p-4 rounded-xl border border-gray-700">
             <h3 className="text-sm font-bold text-purple-400 mb-3">1. Images (Only Images)</h3>
             <div className="flex gap-2 mb-4">
@@ -146,7 +145,6 @@ const AdminNotices = () => {
             </div>
           </div>
 
-          {/* ২. টাইমার সেকশন */}
           <div className="bg-gray-800/50 p-4 rounded-xl border border-gray-700">
             <h3 className="text-sm font-bold text-purple-400 mb-3 flex items-center gap-2"><Clock className="w-4 h-4"/> 2. Timer Settings</h3>
             <div className="flex items-center gap-2 mb-3">
@@ -161,7 +159,6 @@ const AdminNotices = () => {
             )}
           </div>
 
-          {/* ৩. বাটন সেকশন */}
           <div className="bg-gray-800/50 p-4 rounded-xl border border-gray-700 space-y-3">
             <h3 className="text-sm font-bold text-purple-400 mb-3 flex items-center gap-2"><Settings className="w-4 h-4"/> 3. Button Settings</h3>
             
