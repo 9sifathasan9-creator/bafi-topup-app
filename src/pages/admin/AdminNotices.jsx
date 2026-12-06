@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { Plus, Edit, Trash2, Upload, X } from 'lucide-react';
+import { Plus, Edit, Trash2, Upload, X, Clock, Settings } from 'lucide-react';
 import { useNotifications } from '../../hooks/useNotifications';
 import { getNotices, addNotice, updateNotice, deleteNotice, uploadImage } from '../../supabaseClient';
 import Button from '../../components/ui/Button';
@@ -15,10 +15,16 @@ const AdminNotices = () => {
   const [editing, setEditing] = useState(null);
   const [saving, setSaving] = useState(false);
 
+  // টাইটেল এবং শর্ট কন্টেন্ট বাদ দেওয়া হয়েছে
   const defaultForm = { 
-    title: '', short_content: '', banner_image: '', banner_title_position: 'inside',
-    description: '', full_details_image: '', full_title_position: 'on', button_position: 'under',
-    buttons: [] 
+    banner_image: '', 
+    full_details_image: '', 
+    buttons: [], 
+    expires_at: '', 
+    show_timer: false,
+    button_pos: 'bottom',
+    button_align: 'center',
+    button_size: 'md'
   };
   const [form, setForm] = useState(defaultForm);
   const [uploading, setUploading] = useState('');
@@ -37,16 +43,18 @@ const AdminNotices = () => {
   
   useEffect(() => { fetchNotices(); }, []);
 
-  const openAdd = () => { setEditing(null); setForm(defaultForm); setModalOpen(true); };
+  const openAdd = () => { 
+    setEditing(null); 
+    setForm({ ...defaultForm, expires_at: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString().slice(0, 16) }); 
+    setModalOpen(true); 
+  };
+  
   const openEdit = (notice) => { 
     setEditing(notice); 
-    // পুরনো ডাটা থাকলে সেটাও ম্যাপ করে নেওয়া হচ্ছে
     setForm({ 
-      ...defaultForm, 
-      ...notice,
-      short_content: notice.short_content || notice.content || '',
+      ...defaultForm, ...notice,
       banner_image: notice.banner_image || notice.image_url || '',
-      description: notice.description || notice.content || '',
+      expires_at: notice.expires_at ? new Date(notice.expires_at).toISOString().slice(0, 16) : ''
     }); 
     setModalOpen(true); 
   };
@@ -69,24 +77,25 @@ const AdminNotices = () => {
   const removeButton = (index) => { setForm(prev => ({ ...prev, buttons: prev.buttons.filter((_, i) => i !== index) })); };
 
   const handleSave = async () => {
-    if (!form.title.trim()) return notifyError('Title required');
+    if (!form.banner_image) return notifyError('Banner Image is required');
     setSaving(true);
     
-    // পুরনো স্কিমার সাথে কম্প্যাটিবল করার জন্য ফলব্যাক
+    // পুরনো ডাটাবেস কলামের সাথে কম্প্যাটিবল রাখার জন্য খালি স্ট্রিং পাঠানো হচ্ছে
     const payload = {
       ...form,
-      image_url: form.banner_image, 
-      content: form.short_content || form.description 
+      title: 'Notice', 
+      content: '',
+      image_url: form.banner_image
     };
 
     try {
       if (editing) { 
         const res = await updateNotice(editing.id, payload); 
-        if (!res) throw new Error('Failed to update. Database columns missing?');
+        if (!res) throw new Error('Failed to update.');
         notifySuccess('Updated!'); 
       } else { 
         const res = await addNotice(payload); 
-        if (!res) throw new Error('Failed to add. Database columns missing?');
+        if (!res) throw new Error('Failed to add.');
         notifySuccess('Added!'); 
       }
       setModalOpen(false); fetchNotices();
@@ -108,8 +117,7 @@ const AdminNotices = () => {
         <Card key={notice.id} variant="gaming" padding="md" className="mb-3">
           <div className="flex items-start justify-between gap-3">
             <div className="flex-1 min-w-0">
-              <h3 className="font-bold text-sm text-white mb-1">{notice.title}</h3>
-              <p className="text-xs text-gray-300 mb-2 line-clamp-2">{notice.short_content || notice.content}</p>
+              <img src={notice.banner_image || notice.image_url} alt="notice" className="w-full h-24 object-cover rounded-md mb-2" />
               <p className="text-[10px] text-gray-400">{new Date(notice.created_at).toLocaleDateString()}</p>
             </div>
             <div className="flex gap-1">
@@ -123,79 +131,84 @@ const AdminNotices = () => {
       <Modal isOpen={modalOpen} onClose={() => setModalOpen(false)} title={editing ? 'Edit Notice' : 'Add Notice'} size="lg">
         <div className="space-y-6 max-h-[75vh] overflow-y-auto pr-2 pb-4">
           
+          {/* ১. ইমেজ সেকশন */}
           <div className="bg-gray-800/50 p-4 rounded-xl border border-gray-700">
-            <h3 className="text-sm font-bold text-purple-400 mb-3">1. Title Section</h3>
-            <Input label="Title" value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} />
-            <div className="mt-3">
-              <label className="block text-sm text-gray-300 mb-1">Short Content (For Banner)</label>
-              <textarea value={form.short_content} onChange={(e) => setForm({ ...form, short_content: e.target.value })} rows={2} className="w-full px-3 py-2 bg-gray-900 border border-gray-600 rounded-lg text-sm text-white outline-none" />
-            </div>
-          </div>
-
-          <div className="bg-gray-800/50 p-4 rounded-xl border border-gray-700">
-            <h3 className="text-sm font-bold text-purple-400 mb-3">2. Banner / First View</h3>
-            <div className="flex gap-2 mb-3">
-              <Input label="Banner Image" value={form.banner_image} onChange={(e) => setForm({ ...form, banner_image: e.target.value })} />
+            <h3 className="text-sm font-bold text-purple-400 mb-3">1. Images (Only Images)</h3>
+            <div className="flex gap-2 mb-4">
+              <Input label="Banner Image (Required)" value={form.banner_image} onChange={(e) => setForm({ ...form, banner_image: e.target.value })} />
               <Button variant="secondary" className="mt-6" onClick={() => bannerInputRef.current?.click()} loading={uploading === 'banner'} leftIcon={Upload}>Upload</Button>
               <input type="file" accept="image/*" ref={bannerInputRef} onChange={(e) => handleUpload(e, 'banner')} className="hidden" />
             </div>
-            <div>
-              <label className="block text-sm text-gray-300 mb-1">Banner Title Position</label>
-              <select value={form.banner_title_position} onChange={(e) => setForm({ ...form, banner_title_position: e.target.value })} className="w-full px-3 py-2 bg-gray-900 border border-gray-600 rounded-lg text-sm text-white outline-none">
-                <option value="inside">Inside the Image</option>
-                <option value="under">Under the Image</option>
-              </select>
-            </div>
-          </div>
-
-          <div className="bg-gray-800/50 p-4 rounded-xl border border-gray-700 space-y-3">
-            <h3 className="text-sm font-bold text-purple-400 mb-3">3. Full Details Section</h3>
-            <div>
-              <label className="block text-sm text-gray-300 mb-1">Full Details Text</label>
-              <textarea value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} rows={4} className="w-full px-3 py-2 bg-gray-900 border border-gray-600 rounded-lg text-sm text-white outline-none" />
-            </div>
             <div className="flex gap-2">
-              <Input label="Details Image" value={form.full_details_image} onChange={(e) => setForm({ ...form, full_details_image: e.target.value })} />
+              <Input label="Full Details Image" value={form.full_details_image} onChange={(e) => setForm({ ...form, full_details_image: e.target.value })} />
               <Button variant="secondary" className="mt-6" onClick={() => detailsImgInputRef.current?.click()} loading={uploading === 'details'} leftIcon={Upload}>Upload</Button>
               <input type="file" accept="image/*" ref={detailsImgInputRef} onChange={(e) => handleUpload(e, 'details')} className="hidden" />
             </div>
-            
-            <div className="grid grid-cols-2 gap-3">
+          </div>
+
+          {/* ২. টাইমার সেকশন */}
+          <div className="bg-gray-800/50 p-4 rounded-xl border border-gray-700">
+            <h3 className="text-sm font-bold text-purple-400 mb-3 flex items-center gap-2"><Clock className="w-4 h-4"/> 2. Timer Settings</h3>
+            <div className="flex items-center gap-2 mb-3">
+              <input type="checkbox" checked={form.show_timer} onChange={(e) => setForm({...form, show_timer: e.target.checked})} className="w-4 h-4 accent-purple-500" />
+              <label className="text-sm text-gray-300">Show "Ends in" Countdown Timer</label>
+            </div>
+            {form.show_timer && (
               <div>
-                <label className="block text-sm text-gray-300 mb-1">Full Title Position</label>
-                <select value={form.full_title_position} onChange={(e) => setForm({ ...form, full_title_position: e.target.value })} className="w-full px-3 py-2 bg-gray-900 border border-gray-600 rounded-lg text-sm text-white outline-none">
-                  <option value="inside">Inside Image</option>
-                  <option value="on">On the Image</option>
-                  <option value="under">Under the Image</option>
+                <label className="block text-sm text-gray-300 mb-1">End Date & Time</label>
+                <input type="datetime-local" value={form.expires_at} onChange={(e) => setForm({...form, expires_at: e.target.value})} className="w-full px-3 py-2 bg-gray-900 border border-gray-600 rounded-lg text-sm text-white outline-none" />
+              </div>
+            )}
+          </div>
+
+          {/* ৩. বাটন সেকশন */}
+          <div className="bg-gray-800/50 p-4 rounded-xl border border-gray-700 space-y-3">
+            <h3 className="text-sm font-bold text-purple-400 mb-3 flex items-center gap-2"><Settings className="w-4 h-4"/> 3. Button Settings</h3>
+            
+            <div className="grid grid-cols-3 gap-2 mb-4">
+              <div>
+                <label className="block text-xs text-gray-300 mb-1">Position</label>
+                <select value={form.button_pos} onChange={(e) => setForm({ ...form, button_pos: e.target.value })} className="w-full px-2 py-1.5 bg-gray-900 border border-gray-600 rounded-lg text-xs text-white outline-none">
+                  <option value="top">Top</option>
+                  <option value="center">Center</option>
+                  <option value="bottom">Bottom</option>
                 </select>
               </div>
               <div>
-                <label className="block text-sm text-gray-300 mb-1">Button Position</label>
-                <select value={form.button_position} onChange={(e) => setForm({ ...form, button_position: e.target.value })} className="w-full px-3 py-2 bg-gray-900 border border-gray-600 rounded-lg text-sm text-white outline-none">
-                  <option value="inside">Inside Bottom</option>
-                  <option value="under">Under the Image</option>
+                <label className="block text-xs text-gray-300 mb-1">Alignment</label>
+                <select value={form.button_align} onChange={(e) => setForm({ ...form, button_align: e.target.value })} className="w-full px-2 py-1.5 bg-gray-900 border border-gray-600 rounded-lg text-xs text-white outline-none">
+                  <option value="left">Left</option>
+                  <option value="center">Center</option>
+                  <option value="right">Right</option>
+                </select>
+              </div>
+              <div>
+                <label className="block text-xs text-gray-300 mb-1">Size</label>
+                <select value={form.button_size} onChange={(e) => setForm({ ...form, button_size: e.target.value })} className="w-full px-2 py-1.5 bg-gray-900 border border-gray-600 rounded-lg text-xs text-white outline-none">
+                  <option value="sm">Small</option>
+                  <option value="md">Medium</option>
+                  <option value="lg">Large</option>
                 </select>
               </div>
             </div>
 
-            <div className="pt-3 border-t border-gray-700">
-              <div className="flex justify-between items-center mb-2">
-                <label className="text-sm text-gray-300 font-bold">Action Buttons</label>
-                <Button variant="secondary" size="sm" leftIcon={Plus} onClick={addButton}>Add</Button>
-              </div>
-              {form.buttons.map((btn, idx) => (
-                <div key={idx} className="flex flex-col gap-2 mb-3 bg-gray-900 p-3 rounded-lg border border-gray-700 relative">
-                  <button onClick={() => removeButton(idx)} className="absolute top-2 right-2 text-red-500"><X className="w-4 h-4" /></button>
-                  <Input placeholder="Button Name" value={btn.name} onChange={(e) => updateButton(idx, 'name', e.target.value)} />
-                  <Input placeholder="Link (https://...)" value={btn.link} onChange={(e) => updateButton(idx, 'link', e.target.value)} />
-                  <div className="flex gap-2 items-center">
-                     <Input placeholder="Icon URL" value={btn.icon} onChange={(e) => updateButton(idx, 'icon', e.target.value)} />
-                     <Button variant="secondary" onClick={() => { setActiveBtnIndex(idx); btnIconInputRef.current?.click(); }} loading={uploading === 'btn'}>Upload</Button>
-                     <input type="file" accept="image/*" ref={btnIconInputRef} onChange={(e) => handleUpload(e, 'btn', activeBtnIndex)} className="hidden" />
-                  </div>
-                </div>
-              ))}
+            <div className="flex justify-between items-center mb-2">
+              <label className="text-sm text-gray-300 font-bold">Add Buttons</label>
+              <Button variant="secondary" size="sm" leftIcon={Plus} onClick={addButton}>Add</Button>
             </div>
+            
+            {form.buttons.map((btn, idx) => (
+              <div key={idx} className="flex flex-col gap-2 mb-3 bg-gray-900 p-3 rounded-lg border border-gray-700 relative">
+                <button onClick={() => removeButton(idx)} className="absolute top-2 right-2 text-red-500"><X className="w-4 h-4" /></button>
+                <Input placeholder="Button Name (e.g. Enter, Info)" value={btn.name} onChange={(e) => updateButton(idx, 'name', e.target.value)} />
+                <Input placeholder="Link (https://...)" value={btn.link} onChange={(e) => updateButton(idx, 'link', e.target.value)} />
+                <div className="flex gap-2 items-center">
+                    <Input placeholder="Icon URL (Optional)" value={btn.icon} onChange={(e) => updateButton(idx, 'icon', e.target.value)} />
+                    <Button variant="secondary" onClick={() => { setActiveBtnIndex(idx); btnIconInputRef.current?.click(); }} loading={uploading === 'btn'}>Upload Icon</Button>
+                    <input type="file" accept="image/*" ref={btnIconInputRef} onChange={(e) => handleUpload(e, 'btn', activeBtnIndex)} className="hidden" />
+                </div>
+              </div>
+            ))}
           </div>
 
           <div className="flex gap-3 pt-4 border-t border-gray-700">

@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowRight, Megaphone, X, ExternalLink } from 'lucide-react';
+import { ArrowRight, Megaphone, X, ExternalLink, Clock } from 'lucide-react';
 import { useLanguage } from '../../context/LanguageContext';
 import { useGames } from '../../hooks/useGames';
 import { supabase } from '../../supabaseClient';
@@ -15,26 +15,43 @@ const Home = () => {
   const [selectedNotice, setSelectedNotice] = useState(null);
   const [currentNotice, setCurrentNotice] = useState(0);
   const [isInteracting, setIsInteracting] = useState(false);
+  const [timeLeft, setTimeLeft] = useState('');
 
   const touchStartX = useRef(null); const touchEndX = useRef(null);
 
   useEffect(() => {
     const fetchNotices = async () => {
       const { data, error } = await supabase.from('notices').select('*').order('created_at', { ascending: false }).limit(5);
-      if (error) console.error('Error fetching notices:', error);
       if (!error && data) setNotices(data);
     };
     fetchNotices();
 
-    const subscription = supabase
-      .channel('public:notices')
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'notices' }, () => {
-        fetchNotices();
-      })
+    const subscription = supabase.channel('public:notices')
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'notices' }, () => fetchNotices())
       .subscribe();
 
     return () => { supabase.removeChannel(subscription); };
   }, []);
+
+  // Timer Logic
+  useEffect(() => {
+    if (!selectedNotice || !selectedNotice.show_timer || !selectedNotice.expires_at) return;
+    
+    const updateTimer = () => {
+      const diff = new Date(selectedNotice.expires_at).getTime() - Date.now();
+      if (diff <= 0) { setTimeLeft('Ended'); return; }
+      
+      const days = Math.floor(diff / (1000 * 60 * 60 * 24));
+      const hours = Math.floor((diff / (1000 * 60 * 60)) % 24);
+      const mins = Math.floor((diff / (1000 * 60)) % 60);
+      
+      setTimeLeft(`Ends in: ${days}d ${hours}h ${mins}m`);
+    };
+    
+    updateTimer();
+    const interval = setInterval(updateTimer, 60000);
+    return () => clearInterval(interval);
+  }, [selectedNotice]);
 
   useEffect(() => {
     if (notices.length <= 1 || isInteracting) return;
@@ -52,6 +69,12 @@ const Home = () => {
     setTimeout(() => setIsInteracting(false), 3000); touchStartX.current = null; touchEndX.current = null;
   };
 
+  const getBtnSize = (size) => {
+    if (size === 'sm') return 'px-4 py-1.5 text-xs';
+    if (size === 'lg') return 'px-8 py-3.5 text-base font-bold';
+    return 'px-6 py-2.5 text-sm font-semibold'; // md
+  };
+
   return (
     <div className="min-h-screen flex flex-col bg-[#f3f4f6] dark:bg-gray-900">
       <section className="px-3 pt-3 pb-2 flex-1">
@@ -66,32 +89,20 @@ const Home = () => {
             </h1>
           </div>
 
-          {/* eFootball Style Banner (ইমেজ এবং টাইটেল আলাদা) */}
+          {/* Pure Image Banner */}
           {notices.length > 0 && (
-            <div className="w-full max-w-2xl mx-auto mb-6 mt-2 relative">
-              <div className="overflow-hidden rounded-2xl border border-gray-200 dark:border-gray-700 shadow-lg touch-pan-y relative bg-white dark:bg-gray-800" onTouchStart={handleTouchStart} onTouchMove={handleTouchMove} onTouchEnd={handleTouchEnd}>
+            <div className="w-full max-w-3xl mx-auto mb-6 mt-2 relative">
+              <div className="overflow-hidden rounded-2xl border border-gray-200 dark:border-gray-700 shadow-xl touch-pan-y relative bg-black" onTouchStart={handleTouchStart} onTouchMove={handleTouchMove} onTouchEnd={handleTouchEnd}>
                 <div className="flex transition-transform duration-500 ease-in-out h-full" style={{ transform: `translateX(-${currentNotice * 100}%)` }}>
                   {notices.map((notice) => {
                     const imgUrl = notice.banner_image || notice.image_url;
-                    const shortDesc = notice.short_content || notice.content || 'Click to read more...';
-                    
                     return (
-                      <div key={notice.id} onClick={() => setSelectedNotice(notice)} className="w-full flex-shrink-0 cursor-pointer flex flex-col">
-                        {/* ইমেজের জায়গা */}
-                        <div className="relative w-full aspect-[16/9] sm:aspect-[2.5/1] bg-gray-100 dark:bg-gray-900">
-                          {imgUrl ? (
-                            <img src={imgUrl} alt="Notice" className="w-full h-full object-cover" />
-                          ) : (
-                            <div className="w-full h-full bg-gradient-to-br from-purple-900 to-indigo-900 flex items-center justify-center"><Megaphone className="w-12 h-12 text-white/20" /></div>
-                          )}
-                          <span className="absolute top-2 left-2 bg-red-500 text-white text-[10px] font-bold px-2 py-0.5 rounded animate-pulse">LIVE</span>
-                        </div>
-
-                        {/* ইমেজের নিচে টাইটেল */}
-                        <div className="p-4 text-left">
-                          <h3 className="text-gray-900 dark:text-white font-bold text-lg leading-tight line-clamp-1">{notice.title}</h3>
-                          <p className="text-gray-500 dark:text-gray-400 text-sm line-clamp-2 mt-1">{shortDesc}</p>
-                        </div>
+                      <div key={notice.id} onClick={() => setSelectedNotice(notice)} className="w-full flex-shrink-0 cursor-pointer relative flex items-center justify-center bg-black">
+                        {imgUrl ? (
+                          <img src={imgUrl} alt="Notice" className="w-full max-h-[300px] object-contain" />
+                        ) : (
+                          <div className="w-full h-[200px] bg-gradient-to-br from-purple-900 to-indigo-900 flex items-center justify-center"><Megaphone className="w-12 h-12 text-white/20" /></div>
+                        )}
                       </div>
                     );
                   })}
@@ -120,63 +131,40 @@ const Home = () => {
         </div>
       </section>
 
-      {/* Notice Details Modal */}
-      <Modal isOpen={!!selectedNotice} onClose={() => setSelectedNotice(null)} title="" size="lg" showCloseButton={false}>
+      {/* Details Modal (Only Image + Overlays) */}
+      <Modal isOpen={!!selectedNotice} onClose={() => setSelectedNotice(null)} title="" size="lg" showCloseButton={false} className="bg-transparent shadow-none border-none">
         {selectedNotice && (
-          <div className="relative -m-5">
+          <div className="relative -m-5 flex justify-center items-center min-h-[50vh] bg-black/90 rounded-2xl overflow-hidden">
             {(() => {
               const fullImg = selectedNotice.full_details_image || selectedNotice.banner_image || selectedNotice.image_url;
-              const fullDesc = selectedNotice.description || selectedNotice.content;
               const hasButtons = selectedNotice.buttons && selectedNotice.buttons.length > 0;
               
+              const btnPosClass = selectedNotice.button_pos === 'top' ? 'top-6' : selectedNotice.button_pos === 'center' ? 'top-1/2 -translate-y-1/2' : 'bottom-6';
+              const btnAlignClass = selectedNotice.button_align === 'left' ? 'justify-start' : selectedNotice.button_align === 'right' ? 'justify-end' : 'justify-center';
+              const btnSizeClass = getBtnSize(selectedNotice.button_size);
+
               return (
                 <>
                   {fullImg ? (
-                    <div className="relative w-full aspect-video sm:aspect-[2.5/1]">
-                      <img src={fullImg} alt="Banner" className="w-full h-full object-cover" />
-                      <div className="absolute inset-0 bg-gradient-to-t from-gray-900 via-black/40 to-transparent" />
-                      <button onClick={() => setSelectedNotice(null)} className="absolute top-4 right-4 p-2 bg-black/50 text-white rounded-full backdrop-blur z-10"><X className="w-5 h-5" /></button>
-                      
-                      {(selectedNotice.full_title_position === 'on' || selectedNotice.full_title_position === 'inside') && (
-                        <h2 className={`absolute left-4 text-2xl sm:text-3xl font-black text-white drop-shadow-lg z-10 ${selectedNotice.full_title_position === 'on' ? 'top-4' : 'bottom-4'}`}>
-                          {selectedNotice.title}
-                        </h2>
-                      )}
-                    </div>
-                  ) : (
-                    <div className="p-5 pb-0 flex justify-between items-start">
-                      <h2 className="text-2xl font-bold text-gray-800 dark:text-white">{selectedNotice.title}</h2>
-                      <button onClick={() => setSelectedNotice(null)} className="p-2 bg-gray-100 dark:bg-gray-800 rounded-full"><X className="w-5 h-5" /></button>
+                    <img src={fullImg} alt="Banner" className="w-full max-h-[85vh] object-contain" />
+                  ) : null}
+                  
+                  <button onClick={() => setSelectedNotice(null)} className="absolute top-4 right-4 p-2 bg-black/50 text-white rounded-full backdrop-blur z-30 hover:bg-black/70"><X className="w-6 h-6" /></button>
+                  
+                  {/* Timer */}
+                  {selectedNotice.show_timer && (
+                    <div className="absolute top-4 left-4 bg-black/60 backdrop-blur-md text-white px-4 py-1.5 rounded-full text-sm font-bold flex items-center gap-2 z-20">
+                      <Clock className="w-4 h-4 text-red-400" />
+                      {timeLeft}
                     </div>
                   )}
-                  
-                  <div className="p-5 space-y-4 bg-white dark:bg-gray-800">
-                    {(!fullImg || selectedNotice.full_title_position === 'under') && (
-                      <h2 className="text-2xl font-bold text-gray-800 dark:text-white mb-2">{selectedNotice.title}</h2>
-                    )}
 
-                    <p className="text-sm text-gray-600 dark:text-gray-300 leading-relaxed whitespace-pre-wrap">{fullDesc}</p>
-                    
-                    {selectedNotice.button_position === 'under' && hasButtons && (
-                      <div className="space-y-2 mt-4 pt-4 border-t border-gray-100 dark:border-gray-700">
-                        {selectedNotice.buttons.map((btn, i) => (
-                          <a key={i} href={btn.link} target="_blank" rel="noreferrer" className="block">
-                            <button className="w-full flex items-center justify-center gap-2 py-3 px-4 rounded-xl font-bold text-sm transition shadow-lg bg-gradient-to-r from-purple-600 to-blue-600 text-white hover:shadow-xl">
-                              {btn.icon && <img src={btn.icon} className="w-5 h-5 rounded-full object-cover" />}
-                              {btn.name || 'Click Here'}
-                              {!btn.icon && <ExternalLink className="w-4 h-4" />}
-                            </button>
-                          </a>
-                        ))}
-                      </div>
-                    )}
-                  </div>
-
-                  {selectedNotice.button_position === 'inside' && hasButtons && (
-                    <div className="absolute bottom-4 left-4 right-4 z-10 space-y-2">
+                  {/* Custom Buttons Overlay */}
+                  {hasButtons && (
+                    <div className={`absolute w-full px-6 flex gap-3 z-20 ${btnPosClass} ${btnAlignClass} flex-wrap`}>
                       {selectedNotice.buttons.map((btn, i) => (
                         <a key={i} href={btn.link} target="_blank" rel="noreferrer" className="block">
-                          <button className="w-full flex items-center justify-center gap-2 py-3 px-4 rounded-xl font-bold text-sm transition shadow-lg bg-white/90 text-purple-800 backdrop-blur-md">
+                          <button className={`flex items-center justify-center gap-2 rounded-xl shadow-2xl transition hover:scale-105 bg-white text-gray-900 ${btnSizeClass}`}>
                             {btn.icon && <img src={btn.icon} className="w-5 h-5 rounded-full object-cover" />}
                             {btn.name || 'Click Here'}
                           </button>
