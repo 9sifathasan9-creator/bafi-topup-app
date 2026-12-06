@@ -69,12 +69,6 @@ const Home = () => {
     setTimeout(() => setIsInteracting(false), 3000); touchStartX.current = null; touchEndX.current = null;
   };
 
-  const getBtnSize = (size) => {
-    if (size === 'sm') return 'px-4 py-1.5 text-xs';
-    if (size === 'lg') return 'px-8 py-3.5 text-base font-bold';
-    return 'px-6 py-2.5 text-sm font-semibold'; // md
-  };
-
   return (
     <div className="min-h-screen flex flex-col bg-[#f3f4f6] dark:bg-gray-900">
       <section className="px-3 pt-3 pb-2 flex-1">
@@ -89,7 +83,7 @@ const Home = () => {
             </h1>
           </div>
 
-          {/* Pure Image Banner */}
+          {/* Banner Section (Size Restored) */}
           {notices.length > 0 && (
             <div className="w-full max-w-3xl mx-auto mb-6 mt-2 relative">
               <div className="overflow-hidden rounded-2xl border border-gray-200 dark:border-gray-700 shadow-xl touch-pan-y relative bg-black" onTouchStart={handleTouchStart} onTouchMove={handleTouchMove} onTouchEnd={handleTouchEnd}>
@@ -99,7 +93,7 @@ const Home = () => {
                     return (
                       <div key={notice.id} onClick={() => setSelectedNotice(notice)} className="w-full flex-shrink-0 cursor-pointer relative flex items-center justify-center bg-black">
                         {imgUrl ? (
-                          <img src={imgUrl} alt="Notice" className="w-full max-h-[160px] sm:max-h-[140px] object-contain" />
+                          <img src={imgUrl} alt="Notice" className="w-full max-h-[280px] object-contain" />
                         ) : (
                           <div className="w-full h-[200px] bg-gradient-to-br from-purple-900 to-indigo-900 flex items-center justify-center"><Megaphone className="w-12 h-12 text-white/20" /></div>
                         )}
@@ -131,22 +125,45 @@ const Home = () => {
         </div>
       </section>
 
-      {/* Details Modal (Only Image + Overlays) */}
+      {/* Details Modal with Dragged Buttons */}
       <Modal isOpen={!!selectedNotice} onClose={() => setSelectedNotice(null)} title="" size="lg" showCloseButton={false} className="bg-transparent shadow-none border-none">
         {selectedNotice && (
-          <div className="relative -m-5 flex justify-center items-center min-h-[50vh] bg-black/90 rounded-2xl overflow-hidden">
+          <div className="relative -m-5 flex justify-center items-center min-h-[50vh] bg-black/95 rounded-2xl overflow-hidden">
             {(() => {
               const fullImg = selectedNotice.full_details_image || selectedNotice.banner_image || selectedNotice.image_url;
               const hasButtons = selectedNotice.buttons && selectedNotice.buttons.length > 0;
               
-              const btnPosClass = selectedNotice.button_pos === 'top' ? 'top-6' : selectedNotice.button_pos === 'center' ? 'top-1/2 -translate-y-1/2' : 'bottom-6';
-              const btnAlignClass = selectedNotice.button_align === 'left' ? 'justify-start' : selectedNotice.button_align === 'right' ? 'justify-end' : 'justify-center';
-              const btnSizeClass = getBtnSize(selectedNotice.button_size);
+              // গ্লোবাল বাটন সাইজ স্কেল
+              const globalScale = selectedNotice.button_size || 1.0;
 
               return (
                 <>
                   {fullImg ? (
-                    <img src={fullImg} alt="Banner" className="w-full max-h-[85vh] object-contain" />
+                    <div className="relative w-full flex justify-center items-center">
+                      <img src={fullImg} alt="Banner" className="w-full max-h-[85vh] object-contain pointer-events-none" />
+                      
+                      {/* Overlay Dragged Buttons */}
+                      {hasButtons && selectedNotice.buttons.map((btn, i) => (
+                        <a 
+                          key={i} 
+                          href={btn.link} 
+                          target="_blank" 
+                          rel="noreferrer" 
+                          style={{ 
+                            position: 'absolute', 
+                            left: `${btn.x || 50}%`, 
+                            top: `${btn.y || 50}%`, 
+                            transform: `translate(-50%, -50%) scale(${globalScale})`,
+                            zIndex: 20
+                          }}
+                        >
+                          <button className="flex items-center justify-center gap-2 rounded-xl shadow-2xl transition hover:scale-105 bg-white text-gray-900 px-6 py-2.5 text-sm font-bold border-2 border-transparent">
+                            {btn.icon && <img src={btn.icon} className="w-5 h-5 rounded-full object-cover" />}
+                            {btn.name || 'Click Here'}
+                          </button>
+                        </a>
+                      ))}
+                    </div>
                   ) : null}
                   
                   <button onClick={() => setSelectedNotice(null)} className="absolute top-4 right-4 p-2 bg-black/50 text-white rounded-full backdrop-blur z-30 hover:bg-black/70"><X className="w-6 h-6" /></button>
@@ -156,20 +173,6 @@ const Home = () => {
                     <div className="absolute top-4 left-4 bg-black/60 backdrop-blur-md text-white px-4 py-1.5 rounded-full text-sm font-bold flex items-center gap-2 z-20">
                       <Clock className="w-4 h-4 text-red-400" />
                       {timeLeft}
-                    </div>
-                  )}
-
-                  {/* Custom Buttons Overlay */}
-                  {hasButtons && (
-                    <div className={`absolute w-full px-6 flex gap-3 z-20 ${btnPosClass} ${btnAlignClass} flex-wrap`}>
-                      {selectedNotice.buttons.map((btn, i) => (
-                        <a key={i} href={btn.link} target="_blank" rel="noreferrer" className="block">
-                          <button className={`flex items-center justify-center gap-2 rounded-xl shadow-2xl transition hover:scale-105 bg-white text-gray-900 ${btnSizeClass}`}>
-                            {btn.icon && <img src={btn.icon} className="w-5 h-5 rounded-full object-cover" />}
-                            {btn.name || 'Click Here'}
-                          </button>
-                        </a>
-                      ))}
                     </div>
                   )}
                 </>
