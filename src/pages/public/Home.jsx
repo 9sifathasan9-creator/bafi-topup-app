@@ -99,7 +99,7 @@ const Home = () => {
                     return (
                       <div key={notice.id} onClick={() => setSelectedNotice(notice)} className="w-full flex-shrink-0 cursor-pointer relative flex items-center justify-center bg-black">
                         {imgUrl ? (
-                          <img src={imgUrl} alt="Notice" className="w-full max-h-[220px] sm:max-h-[180px] object-contain" />
+                          <img src={imgUrl} alt="Notice" className="w-full max-h-[160px] sm:max-h-[140px] object-contain" />
                         ) : (
                           <div className="w-full h-[200px] bg-gradient-to-br from-purple-900 to-indigo-900 flex items-center justify-center"><Megaphone className="w-12 h-12 text-white/20" /></div>
                         )}

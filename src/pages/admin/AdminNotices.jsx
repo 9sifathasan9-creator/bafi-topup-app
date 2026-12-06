@@ -90,11 +90,11 @@ const AdminNotices = () => {
     try {
       if (editing) { 
         const res = await updateNotice(editing.id, payload); 
-        if (!res) throw new Error('Failed to update. Check console.');
+        if (res?.error) throw new Error(res.error);
         notifySuccess('Updated!'); 
       } else { 
         const res = await addNotice(payload); 
-        if (!res) throw new Error('Failed to add. Check console.');
+        if (res?.error) throw new Error(res.error);
         notifySuccess('Added!'); 
       }
       setModalOpen(false); fetchNotices();
