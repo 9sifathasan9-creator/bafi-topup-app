@@ -29,7 +29,7 @@ const AdminGames = () => {
 
   const [gameForm, setGameForm] = useState({ name: '', icon: '🎮', category: 'action', image_url: '' });
   const [catForm, setCatForm] = useState({ name: '', icon: '💎', description: '', image_url: '', regions: 'Global, Asia' });
-  const [pkgForm, setPkgForm] = useState({ name: '', amount: '', price: '', image_url: '' });
+  const [pkgForm, setPkgForm] = useState({ name: '', amount: '', price: '', image_url: '', region: 'Global' });
 
   const fetchGames = async () => { setLoading(true); const { data } = await supabase.from('games').select('*').order('created_at', { ascending: false }); setGames(data || []); setLoading(false); };
   const fetchCategories = async (gameId) => { setLoading(true); const { data } = await supabase.from('game_categories').select('*').eq('game_id', gameId); setCategories(data || []); setLoading(false); };
@@ -43,7 +43,7 @@ const AdminGames = () => {
     setModalType(type); setEditing(item); setModalOpen(true);
     if (type === 'game') setGameForm(item ? { ...item, regions: item.regions ? item.regions.join(', ') : 'Global' } : { name: '', icon: '🎮', category: 'action', image_url: '', regions: 'Global' });
     if (type === 'category') setCatForm(item ? { ...item, regions: item.regions ? item.regions.join(', ') : 'Global' } : { name: '', icon: '💎', description: '', image_url: '', regions: 'Global' });
-    if (type === 'package') setPkgForm(item || { name: '', amount: '', price: '', image_url: '' });
+    if (type === 'package') setPkgForm(item || { name: '', amount: '', price: '', image_url: '', region: selectedGame?.regions?.[0] || 'Global' });
   };
 
   const handleFileChange = (e) => {
@@ -179,6 +179,19 @@ const AdminGames = () => {
             <>
               <Input label="Amount" value={pkgForm.amount} onChange={(e) => setPkgForm({ ...pkgForm, amount: e.target.value })} />
               <Input label="Price (BDT)" type="number" value={pkgForm.price} onChange={(e) => setPkgForm({ ...pkgForm, price: e.target.value })} />
+              
+              <div>
+                <label className="block text-sm text-gray-300 mb-1">Select Region</label>
+                <select 
+                  value={pkgForm.region} 
+                  onChange={(e) => setPkgForm({ ...pkgForm, region: e.target.value })}
+                  className="w-full px-3 py-2 bg-gray-900 border border-gray-600 rounded-lg text-sm text-white outline-none"
+                >
+                  {(selectedGame?.regions || ['Global']).map(r => (
+                    <option key={r} value={r}>{r}</option>
+                  ))}
+                </select>
+              </div>
             </>
           )}
           <input type="file" accept="image/*" ref={fileInputRef} onChange={handleFileChange} className="hidden" />
