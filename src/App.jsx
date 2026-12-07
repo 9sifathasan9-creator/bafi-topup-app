@@ -77,6 +77,7 @@ import AdminWithdrawSettings from './pages/admin/AdminWithdrawSettings';
 import AdminSendNotification from './pages/admin/AdminSendNotification';
 import AdminHelpSettings from './pages/admin/AdminHelpSettings';
 import AdminFooterSettings from './pages/admin/AdminFooterSettings';
+import AdminTransferHistory from './pages/admin/AdminTransferHistory';
 
 const AdminLayout = ({ children, title }) => {
   const [sidebarOpen, setSidebarOpen] = React.useState(false);
@@ -127,6 +128,7 @@ function App() {
                     {/* নতুন পেমেন্ট সেটিংস রাউট */}
                     <Route path="/admin/payment-settings" element={<ProtectedRoute requireAdmin><AdminLayout title="Payment Settings"><AdminPaymentSettings /></AdminLayout></ProtectedRoute>} />
                     <Route path="/admin/payment-settings/add" element={<ProtectedRoute requireAdmin><AdminLayout title="Add Money Settings"><AdminAddMoneySettings /></AdminLayout></ProtectedRoute>} />
+                    <Route path="/admin/transfers" element={<ProtectedRoute requireAdmin><AdminLayout title="Transfer History"><AdminTransferHistory /></AdminLayout></ProtectedRoute>} />
                     <Route path="/admin/footer-settings" element={<ProtectedRoute requireAdmin><AdminLayout title="Footer Settings"><AdminFooterSettings /></AdminLayout></ProtectedRoute>} />
                     <Route path="/admin/help-settings" element={<ProtectedRoute requireAdmin><AdminLayout title="Help Settings"><AdminHelpSettings /></AdminLayout></ProtectedRoute>} />
                     <Route path="/admin/send-notification" element={<ProtectedRoute requireAdmin><AdminLayout title="Send Notification"><AdminSendNotification /></AdminLayout></ProtectedRoute>} />
