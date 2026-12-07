@@ -28,7 +28,7 @@ const Checkout = () => {
   const [showManagerModal, setShowManagerModal] = useState(false);
   
   const suggestionRef = useRef(null);
-  const { gameId, packageData } = location.state || {};
+  const { gameId, packageData, region } = location.state || {};
 
   useEffect(() => {
     const handleClickOutside = (e) => {
@@ -101,6 +101,15 @@ const Checkout = () => {
 
         <h1 className="text-2xl font-black text-slate-800 dark:text-white mb-5">Payment</h1>
 
+        {region && (
+          <div className="mb-4 bg-purple-50 dark:bg-purple-900/20 border border-purple-200 dark:border-purple-800 p-3 rounded-xl flex items-center justify-between">
+            <div>
+              <p className="text-[10px] text-purple-600 dark:text-purple-400 font-bold uppercase">Selected Region</p>
+              <p className="text-sm font-bold text-gray-800 dark:text-white">{region}</p>
+            </div>
+            <button onClick={() => navigate(-1)} className="text-xs text-purple-600 font-bold hover:underline">Change</button>
+          </div>
+        )}
         <Card variant="gaming" padding="md" className="mb-28 relative">
           <div className="flex justify-between items-center mb-2">
             <label className="block text-xs font-bold text-gray-700 dark:text-gray-300">Player ID / UID</label>

@@ -28,7 +28,7 @@ const AdminGames = () => {
   const fileInputRef = useRef(null);
 
   const [gameForm, setGameForm] = useState({ name: '', icon: '🎮', category: 'action', image_url: '' });
-  const [catForm, setCatForm] = useState({ name: '', icon: '💎', description: '', image_url: '' });
+  const [catForm, setCatForm] = useState({ name: '', icon: '💎', description: '', image_url: '', regions: 'Global, Asia' });
   const [pkgForm, setPkgForm] = useState({ name: '', amount: '', price: '', image_url: '' });
 
   const fetchGames = async () => { setLoading(true); const { data } = await supabase.from('games').select('*').order('created_at', { ascending: false }); setGames(data || []); setLoading(false); };
@@ -42,7 +42,7 @@ const AdminGames = () => {
   const handleOpenModal = (type, item = null) => {
     setModalType(type); setEditing(item); setModalOpen(true);
     if (type === 'game') setGameForm(item || { name: '', icon: '🎮', category: 'action', image_url: '' });
-    if (type === 'category') setCatForm(item || { name: '', icon: '💎', description: '', image_url: '' });
+    if (type === 'category') setCatForm(item ? { ...item, regions: item.regions ? item.regions.join(', ') : 'Global' } : { name: '', icon: '💎', description: '', image_url: '', regions: 'Global' });
     if (type === 'package') setPkgForm(item || { name: '', amount: '', price: '', image_url: '' });
   };
 
@@ -77,8 +77,9 @@ const AdminGames = () => {
         else await supabase.from('games').insert([payload]);
         fetchGames();
       } else if (modalType === 'category') {
-        if (editing) await supabase.from('game_categories').update(catForm).eq('id', editing.id);
-        else await supabase.from('game_categories').insert([{ ...catForm, game_id: selectedGame.id }]);
+        const catPayload = { ...catForm, regions: catForm.regions.split(',').map(r => r.trim()).filter(Boolean) };
+        if (editing) await supabase.from('game_categories').update(catPayload).eq('id', editing.id);
+        else await supabase.from('game_categories').insert([{ ...catPayload, game_id: selectedGame.id }]);
         fetchCategories(selectedGame.id);
       } else if (modalType === 'package') {
         const payload = { ...pkgForm, price: Number(pkgForm.price) };
