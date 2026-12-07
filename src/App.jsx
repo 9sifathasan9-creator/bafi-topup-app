@@ -1,5 +1,5 @@
 import React from 'react';
-import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
+import { BrowserRouter, Routes, Route } from 'react-router-dom';
 import { LanguageProvider } from './context/LanguageContext';
 import { ThemeProvider } from './context/ThemeContext';
 import { NotificationProvider } from './context/NotificationContext';
@@ -78,9 +78,8 @@ import AdminSendNotification from './pages/admin/AdminSendNotification';
 import AdminHelpSettings from './pages/admin/AdminHelpSettings';
 import AdminTransfers from './pages/admin/AdminTransfers';
 import AdminFooterSettings from './pages/admin/AdminFooterSettings';
-import AdminTransferHistory from './pages/admin/AdminTransferHistory';
 
-const AdminLayout = ({ children, title }) => {
+const AdminLayoutWrapper = ({ children, title }) => {
   const [sidebarOpen, setSidebarOpen] = React.useState(false);
   return (
     <div className="flex min-h-screen">
@@ -108,37 +107,31 @@ function App() {
                   <Routes>
                     <Route path="/admin/login" element={<AdminLogin />} />
                     
-                    {/* Admin Routes */}
-                    <Route path="/admin" element={<ProtectedRoute requireAdmin><AdminLayout title="Dashboard"><AdminDashboard /></AdminLayout></ProtectedRoute>} />
-                    <Route path="/admin/analytics" element={<ProtectedRoute requireAdmin><AdminLayout title="Analytics"><AdminAnalytics /></AdminLayout></ProtectedRoute>} />
-                    <Route path="/admin/games" element={<ProtectedRoute requireAdmin><AdminLayout title="Games"><AdminGames /></AdminLayout></ProtectedRoute>} />
-                    <Route path="/admin/notices" element={<ProtectedRoute requireAdmin><AdminLayout title="Notices"><AdminNotices /></AdminLayout></ProtectedRoute>} />
-                    <Route path="/admin/users" element={<ProtectedRoute requireAdmin><AdminLayout title="Users"><AdminUsers /></AdminLayout></ProtectedRoute>} />
-                    <Route path="/admin/orders" element={<ProtectedRoute requireAdmin><AdminLayout title="Orders"><AdminOrders /></AdminLayout></ProtectedRoute>} />
-                    <Route path="/admin/transactions" element={<ProtectedRoute requireAdmin><AdminLayout title="Transactions"><AdminTransactions /></AdminLayout></ProtectedRoute>} />
-                    <Route path="/admin/withdrawals" element={<ProtectedRoute requireAdmin><AdminLayout title="Withdrawals"><AdminWithdrawals /></AdminLayout></ProtectedRoute>} />
-                    <Route path="/admin/deposits" element={<ProtectedRoute requireAdmin><AdminLayout title="Deposits"><AdminDeposits /></AdminLayout></ProtectedRoute>} />
-                    <Route path="/admin/coupons" element={<ProtectedRoute requireAdmin><AdminLayout title="Coupons"><AdminCoupons /></AdminLayout></ProtectedRoute>} />
-                    <Route path="/admin/reviews" element={<ProtectedRoute requireAdmin><AdminLayout title="Reviews"><AdminReviews /></AdminLayout></ProtectedRoute>} />
-                    <Route path="/admin/tickets" element={<ProtectedRoute requireAdmin><AdminLayout title="Tickets"><AdminTickets /></AdminLayout></ProtectedRoute>} />
-                    <Route path="/admin/inventory" element={<ProtectedRoute requireAdmin><AdminLayout title="Inventory"><AdminInventory /></AdminLayout></ProtectedRoute>} />
-                    <Route path="/admin/roles" element={<ProtectedRoute requireAdmin><AdminLayout title="Roles"><AdminRoles /></AdminLayout></ProtectedRoute>} />
-                    <Route path="/admin/backup" element={<ProtectedRoute requireAdmin><AdminLayout title="Backup"><AdminBackup /></AdminLayout></ProtectedRoute>} />
-                    <Route path="/admin/settings" element={<ProtectedRoute requireAdmin><AdminLayout title="Settings"><AdminSettings /></AdminLayout></ProtectedRoute>} />
+                    <Route path="/admin" element={<ProtectedRoute requireAdmin><AdminLayoutWrapper title="Dashboard"><AdminDashboard /></AdminLayoutWrapper></ProtectedRoute>} />
+                    <Route path="/admin/analytics" element={<ProtectedRoute requireAdmin><AdminLayoutWrapper title="Analytics"><AdminAnalytics /></AdminLayoutWrapper></ProtectedRoute>} />
+                    <Route path="/admin/games" element={<ProtectedRoute requireAdmin><AdminLayoutWrapper title="Games"><AdminGames /></AdminLayoutWrapper></ProtectedRoute>} />
+                    <Route path="/admin/notices" element={<ProtectedRoute requireAdmin><AdminLayoutWrapper title="Notices"><AdminNotices /></AdminLayoutWrapper></ProtectedRoute>} />
+                    <Route path="/admin/users" element={<ProtectedRoute requireAdmin><AdminLayoutWrapper title="Users"><AdminUsers /></AdminLayoutWrapper></ProtectedRoute>} />
+                    <Route path="/admin/orders" element={<ProtectedRoute requireAdmin><AdminLayoutWrapper title="Orders"><AdminOrders /></AdminLayoutWrapper></ProtectedRoute>} />
+                    <Route path="/admin/transactions" element={<ProtectedRoute requireAdmin><AdminLayoutWrapper title="Transactions"><AdminTransactions /></AdminLayoutWrapper></ProtectedRoute>} />
+                    <Route path="/admin/withdrawals" element={<ProtectedRoute requireAdmin><AdminLayoutWrapper title="Withdrawals"><AdminWithdrawals /></AdminLayoutWrapper></ProtectedRoute>} />
+                    <Route path="/admin/deposits" element={<ProtectedRoute requireAdmin><AdminLayoutWrapper title="Deposits"><AdminDeposits /></AdminLayoutWrapper></ProtectedRoute>} />
+                    <Route path="/admin/coupons" element={<ProtectedRoute requireAdmin><AdminLayoutWrapper title="Coupons"><AdminCoupons /></AdminLayoutWrapper></ProtectedRoute>} />
+                    <Route path="/admin/reviews" element={<ProtectedRoute requireAdmin><AdminLayoutWrapper title="Reviews"><AdminReviews /></AdminLayoutWrapper></ProtectedRoute>} />
+                    <Route path="/admin/tickets" element={<ProtectedRoute requireAdmin><AdminLayoutWrapper title="Tickets"><AdminTickets /></AdminLayoutWrapper></ProtectedRoute>} />
+                    <Route path="/admin/inventory" element={<ProtectedRoute requireAdmin><AdminLayoutWrapper title="Inventory"><AdminInventory /></AdminLayoutWrapper></ProtectedRoute>} />
+                    <Route path="/admin/roles" element={<ProtectedRoute requireAdmin><AdminLayoutWrapper title="Roles"><AdminRoles /></AdminLayoutWrapper></ProtectedRoute>} />
+                    <Route path="/admin/backup" element={<ProtectedRoute requireAdmin><AdminLayoutWrapper title="Backup"><AdminBackup /></AdminLayoutWrapper></ProtectedRoute>} />
+                    <Route path="/admin/settings" element={<ProtectedRoute requireAdmin><AdminLayoutWrapper title="Settings"><AdminSettings /></AdminLayoutWrapper></ProtectedRoute>} />
                     
-                    {/* নতুন পেমেন্ট সেটিংস রাউট */}
-                    <Route path="/admin/payment-settings" element={<ProtectedRoute requireAdmin><AdminLayout title="Payment Settings"><AdminPaymentSettings /></AdminLayout></ProtectedRoute>} />
-                    <Route path="/admin/payment-settings/add" element={<ProtectedRoute requireAdmin><AdminLayout title="Add Money Settings"><AdminAddMoneySettings /></AdminLayout></ProtectedRoute>} />
-                    <Route path="/admin/footer-settings" element={<ProtectedRoute requireAdmin><AdminLayout title="Footer Settings"><AdminFooterSettings /></AdminLayout></ProtectedRoute>} />
-                    <Route path="/admin/transfers" element={<ProtectedRoute requireAdmin><AdminLayout title="Transfer History"><AdminTransferHistory /></AdminLayout></ProtectedRoute>} />
-                    <Route path="/admin/footer-settings" element={<ProtectedRoute requireAdmin><AdminLayout title="Footer Settings"><AdminFooterSettings /></AdminLayout></ProtectedRoute>} />
-                    <Route path="/admin/footer-settings" element={<ProtectedRoute requireAdmin><AdminLayout title="Footer Settings"><AdminFooterSettings /></AdminLayout></ProtectedRoute>} />
-                    <Route path="/admin/transfers" element={<ProtectedRoute requireAdmin><AdminLayout title="Transfers"><AdminTransfers /></AdminLayout></ProtectedRoute>} />
-                    <Route path="/admin/help-settings" element={<ProtectedRoute requireAdmin><AdminLayout title="Help Settings"><AdminHelpSettings /></AdminLayout></ProtectedRoute>} />
-                    <Route path="/admin/send-notification" element={<ProtectedRoute requireAdmin><AdminLayout title="Send Notification"><AdminSendNotification /></AdminLayout></ProtectedRoute>} />
-                    <Route path="/admin/payment-settings/withdraw" element={<ProtectedRoute requireAdmin><AdminLayout title="Withdraw Settings"><AdminWithdrawSettings /></AdminLayout></ProtectedRoute>} />
+                    <Route path="/admin/payment-settings" element={<ProtectedRoute requireAdmin><AdminLayoutWrapper title="Payment Settings"><AdminPaymentSettings /></AdminLayoutWrapper></ProtectedRoute>} />
+                    <Route path="/admin/payment-settings/add" element={<ProtectedRoute requireAdmin><AdminLayoutWrapper title="Add Money"><AdminAddMoneySettings /></AdminLayoutWrapper></ProtectedRoute>} />
+                    <Route path="/admin/payment-settings/withdraw" element={<ProtectedRoute requireAdmin><AdminLayoutWrapper title="Withdraw"><AdminWithdrawSettings /></AdminLayoutWrapper></ProtectedRoute>} />
+                    <Route path="/admin/send-notification" element={<ProtectedRoute requireAdmin><AdminLayoutWrapper title="Send Notification"><AdminSendNotification /></AdminLayoutWrapper></ProtectedRoute>} />
+                    <Route path="/admin/help-settings" element={<ProtectedRoute requireAdmin><AdminLayoutWrapper title="Help Settings"><AdminHelpSettings /></AdminLayoutWrapper></ProtectedRoute>} />
+                    <Route path="/admin/transfers" element={<ProtectedRoute requireAdmin><AdminLayoutWrapper title="Transfers"><AdminTransfers /></AdminLayoutWrapper></ProtectedRoute>} />
+                    <Route path="/admin/footer-settings" element={<ProtectedRoute requireAdmin><AdminLayoutWrapper title="Footer Settings"><AdminFooterSettings /></AdminLayoutWrapper></ProtectedRoute>} />
 
-                    {/* Public & User Routes */}
                     <Route path="/*" element={
                       <div className="min-h-screen flex flex-col">
                         <Navbar />
