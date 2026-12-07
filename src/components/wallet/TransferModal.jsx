@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Send, User, DollarSign } from 'lucide-react';
+import { Send, User, DollarSign, Hash } from 'lucide-react';
 import { supabase } from '../../supabaseClient';
 import { useNotifications } from '../../hooks/useNotifications';
 import { useWallet } from '../../hooks/useWallet';
@@ -11,7 +11,7 @@ import VerifyPinModal from '../common/VerifyPinModal';
 const TransferModal = ({ isOpen, onClose }) => {
   const { notifySuccess, notifyError } = useNotifications();
   const { balance, refresh } = useWallet();
-  const [email, setEmail] = useState('');
+  const [receiver, setReceiver] = useState('');
   const [amount, setAmount] = useState('');
   const [showPin, setShowPin] = useState(false);
   const [loading, setLoading] = useState(false);
@@ -19,7 +19,7 @@ const TransferModal = ({ isOpen, onClose }) => {
   const handleTransfer = (e) => {
     e.preventDefault();
     const numAmount = Number(amount);
-    if (!email.trim()) return notifyError('Receiver email required');
+    if (!receiver.trim()) return notifyError('Receiver Email or ID required');
     if (!numAmount || numAmount < 10) return notifyError('Minimum transfer is ৳10');
     if (numAmount > balance) return notifyError('Insufficient balance');
     setShowPin(true);
@@ -32,7 +32,7 @@ const TransferModal = ({ isOpen, onClose }) => {
       const { data: { user } } = await supabase.auth.getUser();
       const { data, error } = await supabase.rpc('transfer_balance', {
         p_sender_id: user.id,
-        p_receiver_email: email.trim().toLowerCase(),
+        p_receiver_identifier: receiver.trim().toLowerCase(),
         p_amount: Number(amount)
       });
 
@@ -42,7 +42,7 @@ const TransferModal = ({ isOpen, onClose }) => {
       notifySuccess('Transfer Successful!');
       await refresh();
       onClose();
-      setEmail(''); setAmount('');
+      setReceiver(''); setAmount('');
     } catch (err) {
       notifyError(err.message || 'Transfer failed');
     } finally {
@@ -58,7 +58,7 @@ const TransferModal = ({ isOpen, onClose }) => {
             Available Balance: ৳{balance.toLocaleString()}
           </div>
           
-          <Input label="Receiver Bafi Email" leftIcon={User} value={email} onChange={(e) => setEmail(e.target.value)} placeholder="friend@example.com" required />
+          <Input label="Receiver Email or User ID" leftIcon={User} value={receiver} onChange={(e) => setReceiver(e.target.value)} placeholder="friend@example.com or user_id" required />
           <Input type="number" label="Amount (BDT)" leftIcon={DollarSign} value={amount} onChange={(e) => setAmount(e.target.value)} placeholder="Min 10" required min={10} max={balance} />
           
           <Button type="submit" variant="primary" leftIcon={Send} loading={loading} fullWidth>Transfer Now</Button>

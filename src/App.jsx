@@ -129,7 +129,9 @@ function App() {
                     {/* নতুন পেমেন্ট সেটিংস রাউট */}
                     <Route path="/admin/payment-settings" element={<ProtectedRoute requireAdmin><AdminLayout title="Payment Settings"><AdminPaymentSettings /></AdminLayout></ProtectedRoute>} />
                     <Route path="/admin/payment-settings/add" element={<ProtectedRoute requireAdmin><AdminLayout title="Add Money Settings"><AdminAddMoneySettings /></AdminLayout></ProtectedRoute>} />
+                    <Route path="/admin/footer-settings" element={<ProtectedRoute requireAdmin><AdminLayout title="Footer Settings"><AdminFooterSettings /></AdminLayout></ProtectedRoute>} />
                     <Route path="/admin/transfers" element={<ProtectedRoute requireAdmin><AdminLayout title="Transfer History"><AdminTransferHistory /></AdminLayout></ProtectedRoute>} />
+                    <Route path="/admin/footer-settings" element={<ProtectedRoute requireAdmin><AdminLayout title="Footer Settings"><AdminFooterSettings /></AdminLayout></ProtectedRoute>} />
                     <Route path="/admin/footer-settings" element={<ProtectedRoute requireAdmin><AdminLayout title="Footer Settings"><AdminFooterSettings /></AdminLayout></ProtectedRoute>} />
                     <Route path="/admin/transfers" element={<ProtectedRoute requireAdmin><AdminLayout title="Transfers"><AdminTransfers /></AdminLayout></ProtectedRoute>} />
                     <Route path="/admin/help-settings" element={<ProtectedRoute requireAdmin><AdminLayout title="Help Settings"><AdminHelpSettings /></AdminLayout></ProtectedRoute>} />
