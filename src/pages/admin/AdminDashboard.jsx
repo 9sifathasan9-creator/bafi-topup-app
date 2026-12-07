@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Users, Gamepad2, ShoppingCart, CreditCard, Bell, Settings, Send, Wallet, SlidersHorizontal, MessageCircle, HelpCircle } from 'lucide-react';
+import { Users, Gamepad2, ShoppingCart, CreditCard, Bell, Settings, Send, Wallet, SlidersHorizontal, MessageCircle, HelpCircle, Layout } from 'lucide-react';
 import { useAuth } from '../../hooks/useAuth';
 import { supabase } from '../../supabaseClient';
 import { ROUTES } from '../../utils/constants';
@@ -73,6 +73,7 @@ const AdminDashboard = () => {
         <Link to={ROUTES.ADMIN_GAMES}><Card variant="gaming" padding="md" hover clickable className="text-center h-full flex flex-col items-center justify-center gap-2 py-5 relative overflow-hidden"><Gamepad2 className="w-8 h-8 text-pink-500" /><p className="text-[11px] sm:text-xs font-bold text-gray-800 dark:text-white leading-tight">Manage Games</p></Card></Link>
         <Link to={ROUTES.ADMIN_NOTICES}><Card variant="gaming" padding="md" hover clickable className="text-center h-full flex flex-col items-center justify-center gap-2 py-5 relative overflow-hidden"><Bell className="w-8 h-8 text-yellow-500" /><p className="text-[11px] sm:text-xs font-bold text-gray-800 dark:text-white leading-tight">Manage Notice Board</p></Card></Link>
         <Link to="/admin/help-settings"><Card variant="gaming" padding="md" hover clickable className="text-center h-full flex flex-col items-center justify-center gap-2 py-5 relative overflow-hidden"><HelpCircle className="w-8 h-8 text-teal-500" /><p className="text-[11px] sm:text-xs font-bold text-gray-800 dark:text-white leading-tight">Help Settings</p></Card></Link>
+        <Link to="/admin/footer-settings"><Card variant="gaming" padding="md" hover clickable className="text-center h-full flex flex-col items-center justify-center gap-2 py-5 relative overflow-hidden"><Layout className="w-8 h-8 text-pink-500" /><p className="text-[11px] sm:text-xs font-bold text-gray-800 dark:text-white leading-tight">Footer Settings</p></Card></Link>
         <Link to={ROUTES.ADMIN_SETTINGS}><Card variant="gaming" padding="md" hover clickable className="text-center h-full flex flex-col items-center justify-center gap-2 py-5 relative overflow-hidden"><Settings className="w-8 h-8 text-gray-400" /><p className="text-[11px] sm:text-xs font-bold text-gray-800 dark:text-white leading-tight">Site Settings</p></Card></Link>
       </div>
     </div>
