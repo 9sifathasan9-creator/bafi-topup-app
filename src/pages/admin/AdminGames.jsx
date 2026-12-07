@@ -41,7 +41,7 @@ const AdminGames = () => {
 
   const handleOpenModal = (type, item = null) => {
     setModalType(type); setEditing(item); setModalOpen(true);
-    if (type === 'game') setGameForm(item || { name: '', icon: '🎮', category: 'action', image_url: '' });
+    if (type === 'game') setGameForm(item ? { ...item, regions: item.regions ? item.regions.join(', ') : 'Global' } : { name: '', icon: '🎮', category: 'action', image_url: '', regions: 'Global' });
     if (type === 'category') setCatForm(item ? { ...item, regions: item.regions ? item.regions.join(', ') : 'Global' } : { name: '', icon: '💎', description: '', image_url: '', regions: 'Global' });
     if (type === 'package') setPkgForm(item || { name: '', amount: '', price: '', image_url: '' });
   };
@@ -72,7 +72,7 @@ const AdminGames = () => {
     setSaving(true);
     try {
       if (modalType === 'game') {
-        const payload = { ...gameForm, price: 0 };
+        const payload = { ...gameForm, price: 0, regions: typeof gameForm.regions === 'string' ? gameForm.regions.split(',').map(r => r.trim()) : gameForm.regions };
         if (editing) await supabase.from('games').update(payload).eq('id', editing.id);
         else await supabase.from('games').insert([payload]);
         fetchGames();
