@@ -100,8 +100,9 @@ const AdminGames = () => {
         } else {
           newRegions.push(regionForm);
         }
-        await supabase.from('games').update({ regions: newRegions }).eq('id', selectedGame.id);
-        setSelectedGame({ ...selectedGame, regions: newRegions }); // লোকাল স্টেট আপডেট
+        const { error } = await supabase.from('games').update({ regions: newRegions }).eq('id', selectedGame.id);
+        if (error) throw error;
+        setSelectedGame(prev => ({ ...prev, regions: newRegions })); // লোকাল স্টেট আপডেট
         fetchGames(); // মেইন গেম লিস্ট আপডেট
       }
       notifySuccess('Saved!'); setModalOpen(false);
@@ -115,8 +116,9 @@ const AdminGames = () => {
     if (type === 'package') { await supabase.from('game_packages').delete().eq('id', item.id); fetchPackages(selectedCategory.id, selectedRegion.name); }
     if (type === 'region') {
       const newRegions = gameRegions.filter(r => r.name !== item.name);
-      await supabase.from('games').update({ regions: newRegions }).eq('id', selectedGame.id);
-      setSelectedGame({ ...selectedGame, regions: newRegions });
+      const { error } = await supabase.from('games').update({ regions: newRegions }).eq('id', selectedGame.id);
+      if (error) throw error;
+      setSelectedGame(prev => ({ ...prev, regions: newRegions }));
       fetchGames();
     }
     notifySuccess('Deleted');

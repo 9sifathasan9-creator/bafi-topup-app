@@ -1,5 +1,6 @@
 import React from 'react';
-import { Menu, Bell, User } from 'lucide-react';
+import { Menu, Bell, User, Home } from 'lucide-react';
+import { Link } from 'react-router-dom';
 import { useLanguage } from '../../context/LanguageContext';
 import { useAuth } from '../../hooks/useAuth';
 import { useNotifications } from '../../hooks/useNotifications';
@@ -28,6 +29,9 @@ const AdminHeader = ({ onMenuClick, title = 'Dashboard' }) => {
         <div className="flex items-center gap-2">
           <LanguageToggle />
           <ThemeToggle />
+          <Link to="/" title="Go to Site" className="p-2 text-gray-600 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-800 rounded-lg transition">
+            <Home className="w-5 h-5" />
+          </Link>
           <button className="relative p-2 text-gray-600 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-800 rounded-lg transition">
             <Bell className="w-5 h-5" />
             {unreadCount > 0 && (

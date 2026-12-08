@@ -28,26 +28,12 @@ export const NotificationProvider = ({ children }) => {
 
     const { data: { user } } = await supabase.auth.getUser();
     if (user) {
-      // ল্যাঙ্গুয়েজ অবজেক্ট হিসেবে সেভ হবে (বাংলা ও ইংরেজি)
+      // মেসেজ যদি স্ট্রিং হয় তবে সেটাকে অবজেক্টে কনভার্ট করা হচ্ছে
       const msgObj = typeof message === 'string' ? { en: message, bn: message } : message;
       const { data, error } = await supabase.from('notifications').insert({ 
-        user_id: user.id, title: 'System', message: msgObj, is_read: false 
+        user_id: user.id, title: 'Update', message: msgObj, is_read: false 
       }).select().single();
       if (!error && data) setNotifications((prev) => [data, ...prev]);
-    }
-  }, []);
-
-  const removeNotification = useCallback(async (id) => {
-    setNotifications((prev) => prev.filter((n) => n.id !== id));
-    await supabase.from('notifications').delete().eq('id', id);
-  }, []);
-
-  
-  
-  const deleteLocalNotifications = useCallback(async (ids) => {
-    setNotifications((prev) => prev.filter((n) => !ids.includes(n.id)));
-    for (const id of ids) {
-      await supabase.from('notifications').update({ deleted_by_user: true }).eq('id', id);
     }
   }, []);
 
@@ -61,6 +47,13 @@ export const NotificationProvider = ({ children }) => {
     setNotifications((prev) => prev.map((n) => ({ ...n, is_read: true })));
     const { data: { user } } = await supabase.auth.getUser();
     if (user) await supabase.from('notifications').update({ is_read: true }).eq('user_id', user.id);
+  }, []);
+
+  const deleteLocalNotifications = useCallback(async (ids) => {
+    setNotifications((prev) => prev.filter((n) => !ids.includes(n.id)));
+    for (const id of ids) {
+      await supabase.from('notifications').update({ deleted_by_user: true }).eq('id', id);
+    }
   }, []);
 
   const clearAll = useCallback(async () => {
@@ -83,3 +76,4 @@ export const NotificationProvider = ({ children }) => {
     </NotificationContext.Provider>
   );
 };
+export default NotificationProvider;
