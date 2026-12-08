@@ -33,12 +33,30 @@ const AdminWithdrawals = () => {
       await supabase.from('transactions').update({ status: 'completed' }).eq('id', tx.id);
       const { data: wallet } = await supabase.from('wallets').select('balance').eq('user_id', tx.user_id).single();
       if (wallet) await supabase.from('wallets').update({ balance: Number(wallet.balance) - Math.abs(Number(tx.amount)) }).eq('user_id', tx.user_id);
+      await supabase.from('notifications').insert({
+        user_id: tx.user_id,
+        title: 'Withdrawal Approved',
+        message: { 
+          en: `Dear Customer,\n\nYour withdrawal request of ৳${Math.abs(tx.amount)} has been successfully processed to your ${tx.method.toUpperCase()} account (${tx.reference}).\n\nThank you for using BAFI Topup.`, 
+          bn: `প্রিয় গ্রাহক,\n\nআপনার ৳${Math.abs(tx.amount)} এর উইথড্র রিকোয়েস্টটি আপনার ${tx.method.toUpperCase()} একাউন্টে (${tx.reference}) সফলভাবে প্রসেস করা হয়েছে।\n\nবাফি টপআপ ব্যবহার করার জন্য ধন্যবাদ।` 
+        },
+        is_read: false
+      });
       notifySuccess('Approved & Deducted!'); fetchData();
     } catch (err) { notifyError('Failed'); }
   };
 
   const handleReject = async (id) => {
     await supabase.from('transactions').update({ status: 'failed' }).eq('id', id);
+    await supabase.from('notifications').insert({
+        user_id: tx.user_id,
+        title: 'Withdrawal Rejected',
+        message: { 
+          en: `Dear Customer,\n\nWe regret to inform you that your withdrawal request of ৳${Math.abs(tx.amount)} has been rejected.\n\nPlease contact our support team for further assistance.`, 
+          bn: `প্রিয় গ্রাহক,\n\nদুঃখিত, আপনার ৳${Math.abs(tx.amount)} এর উইথড্র রিকোয়েস্টটি বাতিল করা হয়েছে।\n\nঅনুগ্রহ করে আরও সহায়তার জন্য আমাদের সাপোর্ট টিমের সাথে যোগাযোগ করুন।` 
+        },
+        is_read: false
+      });
     notifySuccess('Rejected'); fetchData();
   };
 
@@ -59,7 +77,7 @@ const AdminWithdrawals = () => {
       <div className="flex flex-col items-end justify-between">
         <div className="flex gap-2 mt-3 md:mt-0">
           {isPending && <Button variant="success" size="sm" leftIcon={CheckCircle} onClick={() => handleApprove(tx)}>Approve</Button>}
-          {isPending && <Button variant="danger" size="sm" leftIcon={XCircle} onClick={() => handleReject(tx.id)}>Reject</Button>}
+          {isPending && <Button variant="danger" size="sm" leftIcon={XCircle} onClick={() => handleReject(tx.id, tx)}>Reject</Button>}
         </div>
       </div>
     </Card>

@@ -37,10 +37,10 @@ const AdminOrders = () => {
         
         await supabase.from('notifications').insert({
           user_id: userId,
-          title: 'Order Completed',
+          title: 'Top-up Completed',
           message: { 
-            en: `Your order for ${gameName} (৳${amount}) has been completed successfully.`, 
-            bn: `আপনার ${gameName} (৳${amount}) অর্ডারটি সফলভাবে সম্পন্ন হয়েছে।` 
+            en: `Dear Customer,\n\nYour top-up order has been successfully completed.\n\nGame: ${gameName}\nPackage: ${selectedOrder.notes}\nPlayer ID: ${selectedOrder.player_id}\nRegion: ${selectedOrder.region || 'Global'}\nAmount: ৳${amount}\n\nThank you for choosing BAFI Topup!`, 
+            bn: `প্রিয় গ্রাহক,\n\nআপনার টপ-আপ অর্ডারটি সফলভাবে সম্পন্ন হয়েছে।\n\nগেম: ${gameName}\nপ্যাকেজ: ${selectedOrder.notes}\nপ্লেয়ার আইডি: ${selectedOrder.player_id}\nরিজিওন: ${selectedOrder.region || 'Global'}\nপরিমাণ: ৳${amount}\n\nবাফি টপআপ বেছে নেওয়ার জন্য ধন্যবাদ!` 
           },
           is_read: false
         });
@@ -52,8 +52,8 @@ const AdminOrders = () => {
           user_id: userId,
           title: 'Order Cancelled',
           message: { 
-            en: `Your order for ${gameName} (৳${amount}) was cancelled.`, 
-            bn: `আপনার ${gameName} (৳${amount}) অর্ডারটি বাতিল করা হয়েছে।` 
+            en: `Dear Customer,\n\nWe regret to inform you that your top-up order for ${gameName} (৳${amount}) has been cancelled.\n\nIf your balance was deducted, it will be refunded shortly. Please contact support for more details.`, 
+            bn: `প্রিয় গ্রাহক,\n\nদুঃখিত, আপনার ${gameName} (৳${amount}) এর টপ-আপ অর্ডারটি বাতিল করা হয়েছে।\n\nযদি আপনার ব্যালেন্স কাটা হয়ে থাকে, তবে তা শীঘ্রই ফেরত দেওয়া হবে। বিস্তারিত জানতে সাপোর্টে যোগাযোগ করুন।` 
           },
           is_read: false
         });

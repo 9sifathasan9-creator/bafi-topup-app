@@ -29,7 +29,7 @@ const AdminDeposits = () => {
 
   useEffect(() => { fetchData(); }, []);
 
-  const handleApprove = async (txId, userId, amount) => {
+  const handleApprove = async (txId, userId, amount, tx) => {
     try {
       const { error } = await supabase.rpc('approve_deposit', { tx_id: txId });
       if (error) throw error;
@@ -39,8 +39,8 @@ const AdminDeposits = () => {
         user_id: userId,
         title: 'Deposit Approved',
         message: { 
-          en: `Your deposit of ৳${amount} has been approved and added to your wallet.`, 
-          bn: `আপনার ৳${amount} ডিপোজিট অ্যাপ্রুভ হয়েছে এবং ওয়ালেটে যোগ করা হয়েছে।` 
+          en: `Dear Customer,\n\nYour deposit request has been successfully approved.\n\nAmount: ৳${amount}\nMethod: ${tx.method.toUpperCase()}\nSender: ${tx.sender_number}\nTrxID: ${tx.reference}\n\nThe amount has been added to your wallet. Thank you for using BAFI Topup.`, 
+          bn: `প্রিয় গ্রাহক,\n\nআপনার ডিপোজিট রিকোয়েস্ট সফলভাবে অনুমোদিত হয়েছে।\n\nপরিমাণ: ৳${amount}\nমেথড: ${tx.method.toUpperCase()}\nসেন্ডার: ${tx.sender_number}\nTrxID: ${tx.reference}\n\nটাকাটি আপনার ওয়ালেটে যোগ করা হয়েছে। বাফি টপআপ ব্যবহার করার জন্য ধন্যবাদ।` 
         },
         is_read: false
       });
@@ -57,8 +57,8 @@ const AdminDeposits = () => {
       user_id: userId,
       title: 'Deposit Rejected',
       message: { 
-        en: `Your deposit request of ৳${amount} was rejected. Please contact support.`, 
-        bn: `আপনার ৳${amount} ডিপোজিট রিকোয়েস্টটি বাতিল করা হয়েছে। সাপোর্টে যোগাযোগ করুন।` 
+        en: `Dear Customer,\n\nWe regret to inform you that your deposit request of ৳${amount} was rejected.\n\nIf you believe this is a mistake, please contact our support team immediately.`, 
+        bn: `প্রিয় গ্রাহক,\n\nদুঃখিত, আপনার ৳${amount} এর ডিপোজিট রিকোয়েস্টটি বাতিল করা হয়েছে।\n\nযদি মনে করেন এটি একটি ভুল, তবে অনুগ্রহ করে সাথে সাথে আমাদের সাপোর্ট টিমের সাথে যোগাযোগ করুন।` 
       },
       is_read: false
     });
@@ -90,7 +90,7 @@ const AdminDeposits = () => {
       <div className="flex flex-col items-end justify-between">
         <p className="text-xl font-black text-green-400">{formatBDT(tx.amount)}</p>
         <div className="flex gap-2 mt-3 md:mt-0">
-          {isPending && <Button variant="success" size="sm" leftIcon={CheckCircle} onClick={() => handleApprove(tx.id, tx.user_id, tx.amount)}>Approve</Button>}
+          {isPending && <Button variant="success" size="sm" leftIcon={CheckCircle} onClick={() => handleApprove(tx.id, tx.user_id, tx.amount, tx)}>Approve</Button>}
           {isPending && <Button variant="danger" size="sm" leftIcon={XCircle} onClick={() => handleReject(tx.id, tx.user_id, tx.amount)}>Reject</Button>}
           <Button variant="secondary" size="sm" leftIcon={Eye} onClick={() => setSelectedTx(tx)}>Details</Button>
         </div>

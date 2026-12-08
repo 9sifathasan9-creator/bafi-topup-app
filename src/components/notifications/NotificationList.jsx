@@ -1,5 +1,5 @@
-import React, { useState, useRef } from 'react';
-import { Bell, ChevronLeft, CheckCircle, Check, Trash2, ChevronRight } from 'lucide-react';
+import React, { useState } from 'react';
+import { Bell, ChevronLeft, CheckCircle, Check, Trash2, ChevronRight, FileText } from 'lucide-react';
 import { useNotifications } from '../../hooks/useNotifications';
 import { useLanguage } from '../../context/LanguageContext';
 import { formatRelativeTime } from '../../utils/formatters';
@@ -10,12 +10,7 @@ const NotificationList = ({ isOpen, onClose }) => {
   
   const [selectedIds, setSelectedIds] = useState([]);
   const [isSelecting, setIsSelecting] = useState(false);
-  const longPressTimer = useRef(null);
-
-  // স্লাইডার স্টেট
   const [currentIndex, setCurrentIndex] = useState(null);
-  const touchStartX = useRef(null);
-  const touchEndX = useRef(null);
 
   if (!isOpen) return null;
 
@@ -23,16 +18,6 @@ const NotificationList = ({ isOpen, onClose }) => {
     if (typeof msgObj === 'string') return msgObj;
     if (!msgObj) return '';
     return msgObj[language] || msgObj['en'] || msgObj['bn'] || 'Notification';
-  };
-
-  const handlePressStart = (id) => {
-    longPressTimer.current = setTimeout(() => { setIsSelecting(true); setSelectedIds([id]); }, 600);
-  };
-  const handlePressEnd = () => clearTimeout(longPressTimer.current);
-
-  const handleToggleSelect = (id) => {
-    if (!isSelecting) return;
-    setSelectedIds(prev => prev.includes(id) ? prev.filter(item => item !== id) : [...prev, id]);
   };
 
   const handleDeleteSelected = async () => {
@@ -47,27 +32,15 @@ const NotificationList = ({ isOpen, onClose }) => {
     if (!notif.is_read) await markAsRead(notif.id);
   };
 
-  // টাচ স্লাইডার লজিক
-  const handleTouchStart = (e) => { touchStartX.current = e.targetTouches[0].clientX; };
-  const handleTouchEnd = (e) => {
-    touchEndX.current = e.changedTouches[0].clientX;
-    if (touchStartX.current - touchEndX.current > 50 && currentIndex < notifications.length - 1) {
-      openMessage(currentIndex + 1); // বামে স্লাইড (পরের মেসেজ)
-    }
-    if (touchStartX.current - touchEndX.current < -50 && currentIndex > 0) {
-      openMessage(currentIndex - 1); // ডানে স্লাইড (আগের মেসেজ)
-    }
-  };
-
-  // --- ডিটেইলস ভিউ (স্লাইডারসহ) ---
+  // --- ডিটেইলস ভিউ (Banking App Style) ---
   if (currentIndex !== null) {
     const notif = notifications[currentIndex];
     return (
-      <div className="fixed inset-0 z-[99999] bg-white dark:bg-gray-900 flex flex-col animate-slide-left" onTouchStart={handleTouchStart} onTouchEnd={handleTouchEnd}>
-        <div className="flex items-center justify-between px-4 py-3 bg-gray-50 dark:bg-gray-800 border-b border-gray-200 dark:border-gray-700 flex-shrink-0">
-          <button onClick={() => setCurrentIndex(null)} className="p-1.5 bg-white dark:bg-gray-700 rounded-full shadow-sm"><ChevronLeft className="w-6 h-6 text-gray-700 dark:text-gray-300" /></button>
-          
-          {/* আগের এবং পরের মেসেজ বাটন (মোবাইলে সুবিধার জন্য) */}
+      <div className="fixed inset-0 z-[99999] bg-[#f3f4f6] dark:bg-gray-900 flex flex-col animate-slide-left">
+        <div className="flex items-center justify-between px-4 py-3 bg-white dark:bg-gray-800 border-b border-gray-200 dark:border-gray-700 flex-shrink-0 shadow-sm">
+          <button onClick={() => setCurrentIndex(null)} className="p-1.5 bg-gray-100 dark:bg-gray-700 rounded-full shadow-sm">
+            <ChevronLeft className="w-6 h-6 text-gray-700 dark:text-gray-300" />
+          </button>
           <div className="flex items-center gap-2">
             <button onClick={() => currentIndex > 0 && openMessage(currentIndex - 1)} disabled={currentIndex === 0} className="p-2 disabled:opacity-30"><ChevronLeft className="w-5 h-5 text-gray-500" /></button>
             <span className="text-xs font-bold text-gray-400">{currentIndex + 1} / {notifications.length}</span>
@@ -75,25 +48,45 @@ const NotificationList = ({ isOpen, onClose }) => {
           </div>
         </div>
         
-        <div className="flex-1 overflow-y-auto p-6 flex flex-col items-center">
-          <div className="w-full max-w-lg bg-gray-50 dark:bg-gray-800 rounded-2xl p-6 border border-gray-100 dark:border-gray-700 shadow-sm">
-             {notif.image_url && <img src={notif.image_url} alt="Notice" className="w-full h-48 object-cover rounded-xl mb-6 shadow-md" />}
-             <h2 className="text-2xl font-bold text-gray-900 dark:text-white mb-2">{notif.title || 'System Notice'}</h2>
-             <p className="text-xs text-gray-500 mb-6">{formatRelativeTime(notif.created_at)}</p>
-             <div className="prose dark:prose-invert max-w-none text-gray-700 dark:text-gray-300 leading-relaxed whitespace-pre-wrap">{getMessage(notif.message)}</div>
+        <div className="flex-1 overflow-y-auto p-4 sm:p-6 flex flex-col items-center">
+          <div className="w-full max-w-lg bg-white dark:bg-gray-800 rounded-2xl p-6 border border-gray-200 dark:border-gray-700 shadow-xl relative overflow-hidden">
+             {/* Header Watermark */}
+             <div className="flex items-center gap-3 mb-6 pb-4 border-b border-gray-100 dark:border-gray-700">
+                <img src="/icon-192.png" className="w-10 h-10 rounded-lg object-cover" />
+                <div>
+                  <h3 className="font-bold text-gray-900 dark:text-white leading-tight">BAFI Topup</h3>
+                  <p className="text-xs text-gray-500">Official Notification</p>
+                </div>
+                <FileText className="w-8 h-8 text-gray-200 dark:text-gray-700 ml-auto" />
+             </div>
+
+             <h2 className="text-xl font-bold text-gray-900 dark:text-white mb-2">{notif.title || 'System Update'}</h2>
+             <p className="text-xs text-gray-500 mb-6">{new Date(notif.created_at).toLocaleString()}</p>
+             
+             {notif.image_url && (
+                <img src={notif.image_url} alt="Notice" className="w-full h-auto max-h-48 object-cover rounded-xl mb-6 shadow-sm" />
+             )}
+
+             <div className="prose dark:prose-invert max-w-none text-gray-700 dark:text-gray-300 leading-relaxed whitespace-pre-wrap text-sm">
+                {getMessage(notif.message)}
+             </div>
+
+             <div className="mt-8 pt-4 border-t border-gray-100 dark:border-gray-700 text-center">
+                <p className="text-[10px] text-gray-400">This is an auto-generated message. Please do not reply.</p>
+             </div>
           </div>
         </div>
       </div>
     );
   }
 
-  // --- লিস্ট ভিউ ---
+  // --- লিস্ট ভিউ (Inbox Style) ---
   return (
     <div className="fixed inset-0 z-[99999] bg-[#f3f4f6] dark:bg-gray-900 flex flex-col animate-slide-up">
       <div className="flex items-center justify-between px-4 py-3 bg-white dark:bg-gray-800 border-b border-gray-200 dark:border-gray-700 flex-shrink-0 shadow-sm">
         <div className="flex items-center gap-3">
           <button onClick={onClose} className="p-1.5 bg-gray-100 dark:bg-gray-700 rounded-full hover:bg-gray-200 transition"><ChevronLeft className="w-6 h-6 text-gray-700 dark:text-gray-300" /></button>
-          <h1 className="text-xl font-bold text-gray-800 dark:text-white">{isSelecting ? `${selectedIds.length} Selected` : 'Notifications'}</h1>
+          <h1 className="text-xl font-bold text-gray-800 dark:text-white">{isSelecting ? `${selectedIds.length} Selected` : 'Inbox'}</h1>
         </div>
         
         {isSelecting ? (
@@ -103,44 +96,37 @@ const NotificationList = ({ isOpen, onClose }) => {
         )}
       </div>
 
-      <div className="flex-1 overflow-y-auto p-4 space-y-2 pb-24">
+      <div className="flex-1 overflow-y-auto p-3 sm:p-4 space-y-2 pb-24">
         {notifications.length === 0 ? (
-          <div className="py-20 text-center"><Bell className="w-16 h-16 text-gray-300 mx-auto mb-4" /><p className="text-gray-500 text-lg">No notifications yet</p></div>
+          <div className="py-20 text-center"><Bell className="w-16 h-16 text-gray-300 mx-auto mb-4" /><p className="text-gray-500 text-lg">No messages yet</p></div>
         ) : (
-          notifications.map((notif, idx) => {
-            const isSelected = selectedIds.includes(notif.id);
-            return (
-              <div 
-                key={notif.id}
-                onMouseDown={() => handlePressStart(notif.id)} onMouseUp={handlePressEnd} onMouseLeave={handlePressEnd}
-                onTouchStart={() => handlePressStart(notif.id)} onTouchEnd={handlePressEnd}
-                onClick={() => { if (isSelecting) handleToggleSelect(notif.id); else openMessage(idx); }}
-                className={`relative p-4 rounded-xl border transition-all cursor-pointer flex gap-3 items-center ${
-                  isSelected ? 'border-purple-500 bg-purple-50 dark:bg-purple-900/20' : 
-                  !notif.is_read ? 'bg-white dark:bg-gray-800 border-blue-300 dark:border-blue-700 shadow-sm' : 'bg-gray-50 dark:bg-gray-800/50 border-transparent opacity-75 hover:opacity-100'
-                }`}
-              >
-                {isSelecting ? (
-                  <div className={`w-6 h-6 rounded-full border-2 flex items-center justify-center flex-shrink-0 ${isSelected ? 'bg-purple-600 border-purple-600' : 'border-gray-300'}`}>
-                    {isSelected && <Check className="w-4 h-4 text-white" />}
-                  </div>
-                ) : (
-                  <div className={`w-10 h-10 rounded-full flex items-center justify-center flex-shrink-0 ${!notif.is_read ? 'bg-purple-100 dark:bg-purple-900/30 text-purple-600' : 'bg-gray-200 dark:bg-gray-700 text-gray-500'}`}>
-                    <Bell className="w-5 h-5" />
-                  </div>
-                )}
-                
-                <div className="flex-1 min-w-0 pr-4">
-                  <div className="flex justify-between items-baseline mb-0.5">
-                    <h3 className={`text-sm truncate ${!notif.is_read ? 'font-bold text-gray-900 dark:text-white' : 'font-medium text-gray-700 dark:text-gray-300'}`}>{notif.title || 'System Notice'}</h3>
-                    <span className="text-[10px] text-gray-400 whitespace-nowrap ml-2">{formatRelativeTime(notif.created_at)}</span>
-                  </div>
-                  <p className={`text-xs truncate ${!notif.is_read ? 'text-gray-600 dark:text-gray-400 font-medium' : 'text-gray-500'}`}>{getMessage(notif.message)}</p>
-                </div>
-                {!isSelecting && !notif.is_read && <div className="w-2.5 h-2.5 bg-purple-500 rounded-full flex-shrink-0"></div>}
+          notifications.map((notif, idx) => (
+            <div 
+              key={notif.id}
+              onClick={() => openMessage(idx)}
+              className={`relative p-4 rounded-xl border transition-all cursor-pointer flex gap-3 items-center ${
+                !notif.is_read 
+                  ? 'bg-white dark:bg-gray-800 border-blue-300 dark:border-blue-700 shadow-sm' 
+                  : 'bg-gray-50 dark:bg-gray-800/50 border-transparent opacity-75 hover:opacity-100'
+              }`}
+            >
+              <div className={`w-10 h-10 rounded-full flex items-center justify-center flex-shrink-0 ${!notif.is_read ? 'bg-purple-100 dark:bg-purple-900/30 text-purple-600' : 'bg-gray-200 dark:bg-gray-700 text-gray-500'}`}>
+                <Bell className="w-5 h-5" />
               </div>
-            );
-          })
+              
+              <div className="flex-1 min-w-0 pr-4">
+                <div className="flex justify-between items-baseline mb-0.5">
+                  <h3 className={`text-sm truncate ${!notif.is_read ? 'font-bold text-gray-900 dark:text-white' : 'font-medium text-gray-700 dark:text-gray-300'}`}>{notif.title || 'System Notice'}</h3>
+                  <span className="text-[10px] text-gray-400 whitespace-nowrap ml-2">{formatRelativeTime(notif.created_at)}</span>
+                </div>
+                <p className={`text-xs truncate ${!notif.is_read ? 'text-gray-600 dark:text-gray-400 font-medium' : 'text-gray-500'}`}>
+                  {getMessage(notif.message)}
+                </p>
+              </div>
+
+              {!notif.is_read && <div className="w-2.5 h-2.5 bg-purple-500 rounded-full flex-shrink-0"></div>}
+            </div>
+          ))
         )}
       </div>
     </div>
