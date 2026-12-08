@@ -79,7 +79,10 @@ const Checkout = () => {
 
       await supabase.from('saved_uids').upsert({ user_id: user.id, game_id: gameId, game_name: gameName, player_uid: playerId.trim() }, { onConflict: 'user_id, game_id, player_uid' });
       await refreshWallet();
-      notifySuccess(t('orderPlacedPending') || 'Order placed! Waiting for admin approval.');
+      notifySuccess({
+        en: `Order placed for ${gameName} (${packageData.name}) - ৳${packageData.price}. Player ID: ${playerId}. Region: ${region || 'Global'}. Please wait for admin approval.`,
+        bn: `${gameName} (${packageData.name}) এর অর্ডার সফলভাবে জমা হয়েছে - ৳${packageData.price}। প্লেয়ার আইডি: ${playerId}। রিজিওন: ${region || 'Global'}। অ্যাডমিন অ্যাপ্রুভালের জন্য অপেক্ষা করুন।`
+      });
       navigate(ROUTES.ORDERS);
     } catch (err) {
       console.error('Checkout Error:', err);
