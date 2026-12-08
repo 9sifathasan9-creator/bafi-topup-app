@@ -15,28 +15,24 @@ const PackagePage = () => {
   const [loading, setLoading] = useState(true);
   const [selectedPkg, setSelectedPkg] = useState(null);
   
-  // Region States
   const [region, setRegion] = useState(null);
   const [showRegionModal, setShowRegionModal] = useState(false);
 
-  // ডাটা ফেচ
   useEffect(() => {
     const fetchData = async () => {
       setLoading(true);
-      // ১. প্যাকেজ নিয়ে আসা
       const { data: pkgData } = await supabase.from('game_packages').select('*').eq('category_id', catId);
-      // ২. গেমের রিজিওনগুলো নিয়ে আসা
       const { data: gameData } = await supabase.from('games').select('regions').eq('id', id).single();
       
       setPackages(pkgData || []);
       setGame(gameData);
       
-      // লোকাল স্টোরেজ থেকে আগের সিলেক্ট করা রিজিওন চেক করা
       const savedRegion = localStorage.getItem(`region_${id}`);
-      if (savedRegion) {
+      const availableRegions = (gameData?.regions || []).map(r => typeof r === 'string' ? { name: r, image_url: '' } : r);
+      
+      if (savedRegion && availableRegions.some(r => r.name === savedRegion)) {
         setRegion(savedRegion);
-      } else if (gameData?.regions && gameData.regions.length > 0) {
-        // যদি আগে সিলেক্ট না করা থাকে, তবে মডাল দেখানো
+      } else if (availableRegions.length > 0) {
         setShowRegionModal(true);
       }
       
@@ -45,9 +41,9 @@ const PackagePage = () => {
     fetchData();
   }, [catId, id]);
 
-  const handleSelectRegion = (r) => {
-    setRegion(r);
-    localStorage.setItem(`region_${id}`, r);
+  const handleSelectRegion = (rName) => {
+    setRegion(rName);
+    localStorage.setItem(`region_${id}`, rName);
     setShowRegionModal(false);
   };
 
@@ -56,17 +52,17 @@ const PackagePage = () => {
     navigate('/checkout', { state: { gameId: id, packageData: selectedPkg, region } });
   };
 
-  // রিজিওন অনুযায়ী প্যাকেজ ফিল্টার (যদি প্যাকেজে রিজিওন না থাকে তবে 'Global' ধরে নিবে)
-  const filteredPackages = packages.filter(pkg => {
-    const pkgRegion = pkg.region || 'Global';
-    return pkgRegion === region;
-  });
+  // রিজিওন ফিল্টার
+  const filteredPackages = packages.filter(pkg => (pkg.region || 'Global') === region);
+  
+  // মডালের জন্য রিজিওন লিস্ট
+  const availableRegions = (game?.regions || []).map(r => typeof r === 'string' ? { name: r, image_url: '' } : r);
+  if (availableRegions.length === 0) availableRegions.push({ name: 'Global', image_url: '' });
 
   return (
     <div className="min-h-screen px-4 py-6 bg-[#f3f4f6] dark:bg-gray-900 pb-24 relative">
       <div className="max-w-3xl mx-auto">
         
-        {/* হেডার */}
         <div className="flex items-center justify-between mb-5">
           <button onClick={() => navigate(-1)} className="text-slate-700 dark:text-white/80 hover:text-purple-600 text-sm inline-flex items-center gap-2 font-medium">
             <ArrowLeft className="w-4 h-4" /> Back
@@ -80,8 +76,7 @@ const PackagePage = () => {
             <p className="text-sm text-slate-500">Step 3: Choose Amount</p>
           </div>
           
-          {/* Region Change Button */}
-          {game?.regions && game.regions.length > 0 && (
+          {availableRegions.length > 0 && (
             <button 
               onClick={() => setShowRegionModal(true)}
               className="flex items-center gap-1.5 px-3 py-1.5 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg text-xs font-bold text-gray-700 dark:text-gray-300 shadow-sm hover:bg-gray-50 transition"
@@ -92,7 +87,6 @@ const PackagePage = () => {
           )}
         </div>
 
-        {/* প্যাকেজ গ্রিড */}
         {loading ? (
           <p className="text-center text-gray-500 py-10">Loading packages...</p> 
         ) : filteredPackages.length === 0 ? (
@@ -128,7 +122,6 @@ const PackagePage = () => {
         )}
       </div>
 
-      {/* কন্টিনিউ বাটন */}
       {selectedPkg && (
         <div className="fixed bottom-0 inset-x-0 p-4 bg-white dark:bg-gray-800 border-t border-gray-200 dark:border-gray-700 shadow-2xl animate-slide-up z-50">
           <div className="max-w-3xl mx-auto">
@@ -139,17 +132,20 @@ const PackagePage = () => {
         </div>
       )}
 
-      {/* Region Select Modal */}
+      {/* Region Select Modal (ছবিসহ) */}
       <Modal isOpen={showRegionModal} onClose={() => region && setShowRegionModal(false)} title="Select Your Region" showCloseButton={!!region}>
         <div className="space-y-3">
           <p className="text-sm text-gray-500 mb-4">Please select your game region to view the available packages.</p>
-          {game?.regions?.map((r, i) => (
+          {availableRegions.map((r, i) => (
             <button 
               key={i} 
-              onClick={() => handleSelectRegion(r)}
-              className={`w-full py-3 px-4 rounded-xl border-2 font-bold text-sm text-left transition ${region === r ? 'border-purple-500 bg-purple-50 text-purple-700' : 'border-gray-200 text-gray-700 hover:border-purple-300'}`}
+              onClick={() => handleSelectRegion(r.name)}
+              className={`w-full flex items-center gap-4 p-3 rounded-xl border-2 transition ${region === r.name ? 'border-purple-500 bg-purple-50 dark:bg-purple-900/20' : 'border-gray-200 dark:border-gray-700 hover:border-purple-300'}`}
             >
-              {r}
+              <div className="w-12 h-12 rounded-lg bg-gray-100 dark:bg-gray-800 overflow-hidden flex-shrink-0">
+                {r.image_url ? <img src={r.image_url} className="w-full h-full object-cover" /> : <Globe className="w-6 h-6 m-3 text-gray-400" />}
+              </div>
+              <span className={`font-bold text-sm ${region === r.name ? 'text-purple-700 dark:text-purple-300' : 'text-gray-800 dark:text-white'}`}>{r.name}</span>
             </button>
           ))}
         </div>
