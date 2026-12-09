@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { Bell, ChevronLeft, CheckCircle, Trash2, ChevronRight, FileText } from 'lucide-react';
 import { useNotifications } from '../../hooks/useNotifications';
 import { useLanguage } from '../../context/LanguageContext';
@@ -11,23 +11,29 @@ const NotificationList = ({ isOpen, onClose }) => {
   const [isSelecting, setIsSelecting] = useState(false);
   const [selectedIds, setSelectedIds] = useState([]);
   const [currentIndex, setCurrentIndex] = useState(null);
+  const currentIndexRef = useRef(currentIndex);
 
-  // মোবাইলের ব্যাক বাটন হ্যান্ডেল করা
   useEffect(() => {
-    if (isOpen) {
-      window.history.pushState({ notificationOpen: true }, '');
-      const handlePopState = () => {
-        if (currentIndex !== null) {
-          setCurrentIndex(null); // ডিটেইলস ভিউ থেকে লিস্টে ফিরবে
-          window.history.pushState({ notificationOpen: true }, ''); // আবার ব্যাক বাটন ব্লক করবে
-        } else {
-          onClose(); // লিস্ট ভিউ থেকে বের হয়ে যাবে
-        }
-      };
-      window.addEventListener('popstate', handlePopState);
-      return () => window.removeEventListener('popstate', handlePopState);
-    }
-  }, [isOpen, currentIndex, onClose]);
+    currentIndexRef.current = currentIndex;
+  }, [currentIndex]);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    
+    window.history.pushState({ modal: 'notif' }, '');
+    
+    const handlePopState = () => {
+      if (currentIndexRef.current !== null) {
+        setCurrentIndex(null);
+        window.history.pushState({ modal: 'notif' }, '');
+      } else {
+        onClose();
+      }
+    };
+    
+    window.addEventListener('popstate', handlePopState);
+    return () => window.removeEventListener('popstate', handlePopState);
+  }, [isOpen, onClose]);
 
   if (!isOpen) return null;
 
@@ -68,7 +74,6 @@ const NotificationList = ({ isOpen, onClose }) => {
         <div className="flex-1 overflow-y-auto p-4 sm:p-6 flex flex-col items-center">
           <div className="w-full max-w-lg bg-white dark:bg-gray-800 rounded-2xl p-6 border border-gray-200 dark:border-gray-700 shadow-xl relative overflow-hidden">
              
-             {/* হেডার (লোগো ও অফিসিয়াল ট্যাগ) */}
              <div className="flex items-center gap-3 mb-6 pb-4 border-b border-gray-100 dark:border-gray-700">
                 <img src="/icon-192.png" className="w-10 h-10 rounded-lg object-cover" />
                 <div>
@@ -85,7 +90,6 @@ const NotificationList = ({ isOpen, onClose }) => {
                 <img src={notif.image_url} alt="Notice" className="w-full h-auto max-h-48 object-cover rounded-xl mb-6 shadow-sm" />
              )}
 
-             {/* ব্যাংকিং স্টাইল ট্রানজেকশন সামারি (যদি থাকে) */}
              {notif.balance_after !== null && notif.balance_after !== undefined && (
                <div className="bg-gray-50 dark:bg-gray-900/50 border border-gray-200 dark:border-gray-700 rounded-xl p-4 mb-6">
                  <div className="flex justify-between items-center mb-2">

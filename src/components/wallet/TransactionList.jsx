@@ -18,6 +18,7 @@ const TransactionList = ({ transactions = [], loading = false }) => {
     if (filter === 'deposit') return tx.type === 'deposit';
     if (filter === 'purchase') return tx.type === 'purchase';
     if (filter === 'withdrawal') return tx.type === 'withdrawal';
+    if (filter === 'transfer') return tx.type === 'transfer_in' || tx.type === 'transfer_out';
     return true;
   });
   const visibleTx = filteredTx.slice(0, visibleCount);
@@ -26,10 +27,10 @@ const TransactionList = ({ transactions = [], loading = false }) => {
     <div>
       <div className="flex items-center gap-2 mb-4 overflow-x-auto pb-1 scrollbar-hide">
         <Filter className="w-4 h-4 text-gray-400 flex-shrink-0" />
-        {['all', 'deposit', 'purchase', 'withdrawal'].map(f => (
+        {['all', 'deposit', 'purchase', 'withdrawal', 'transfer'].map(f => (
           <button key={f} onClick={() => { setFilter(f); setVisibleCount(5); }}
             className={`px-3 py-1.5 rounded-full text-xs font-bold whitespace-nowrap transition ${filter === f ? 'bg-purple-600 text-white' : 'bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-400'}`}>
-            {t(f) || f.toUpperCase()}
+            {f === 'transfer' ? 'Transfers' : (t(f) || f.toUpperCase())}
           </button>
         ))}
       </div>

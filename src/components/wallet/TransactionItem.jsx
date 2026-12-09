@@ -4,9 +4,17 @@ import { formatBDT, formatDateTime } from '../../utils/formatters';
 import Badge from '../ui/Badge';
 
 const TransactionItem = ({ transaction }) => {
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
   const isPositive = Number(transaction.amount) > 0;
-  const title = transaction.game_name || transaction.reference || (isPositive ? 'Deposit' : 'Purchase');
+  
+  // টাইটেল লজিক
+  let title = transaction.game_name || transaction.reference;
+  if (!title) {
+    if (transaction.type === 'transfer_in') title = language === 'bn' ? 'টাকা গ্রহণ' : 'Transfer Received';
+    else if (transaction.type === 'transfer_out') title = language === 'bn' ? 'টাকা প্রেরণ' : 'Transfer Sent';
+    else title = isPositive ? 'Deposit' : 'Purchase';
+  }
+
   return (
     <div className="flex items-center justify-between py-3 border-b border-gray-100 dark:border-gray-800 last:border-0">
       <div className="flex items-center gap-3">
