@@ -63,6 +63,7 @@ const UserDetailsModal = ({ isOpen, onClose, user }) => {
                 <div className="flex gap-2 mt-2">
                   <Badge variant={user.role === 'admin' ? 'warning' : 'gray'} size="sm">{user.role === 'admin' ? 'Admin' : 'User'}</Badge>
                   <Badge variant="info" size="sm">ID: {user.id.slice(0, 8)}</Badge>
+                  <Badge variant="purple" size="sm">BAFI: {user.unique_id || 'N/A'}</Badge>
                 </div>
               </div>
             </div>

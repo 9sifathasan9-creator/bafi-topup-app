@@ -29,7 +29,7 @@ const UserTable = ({ users = [], onViewDetails }) => {
                     </div>
                     <div>
                       <p className="text-sm font-bold text-gray-800 dark:text-white truncate max-w-[150px]">{user.email}</p>
-                      <p className="text-[10px] text-gray-500">{user.role === 'admin' ? 'Admin' : 'User'}</p>
+                      <p className="text-[10px] text-gray-500 font-mono">{user.unique_id || 'No ID'}</p>
                     </div>
                   </div>
                 </td>

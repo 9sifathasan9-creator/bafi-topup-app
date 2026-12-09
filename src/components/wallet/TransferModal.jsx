@@ -39,7 +39,10 @@ const TransferModal = ({ isOpen, onClose }) => {
       if (error) throw error;
       if (data?.error) throw new Error(data.error);
 
-      notifySuccess('Transfer Successful!');
+      notifySuccess({
+        en: `Dear Customer, you have successfully transferred ৳${amount} to ${receiver}. Thank you for using BAFI Topup.`,
+        bn: `প্রিয় গ্রাহক, আপনি সফলভাবে ৳${amount} টাকা ${receiver}-এ পাঠিয়েছেন। বাফি টপআপ ব্যবহার করার জন্য ধন্যবাদ।`
+      });
       await refresh();
       onClose();
       setReceiver(''); setAmount('');
@@ -58,7 +61,7 @@ const TransferModal = ({ isOpen, onClose }) => {
             Available Balance: ৳{balance.toLocaleString()}
           </div>
           
-          <Input label="Receiver Email or User ID" leftIcon={User} value={receiver} onChange={(e) => setReceiver(e.target.value)} placeholder="friend@example.com or user_id" required />
+          <Input label="Receiver Email or BAFI-ID" leftIcon={User} value={receiver} onChange={(e) => setReceiver(e.target.value)} placeholder="Email or BAFI-ID (e.g. BAFI-A1B2C3)" required />
           <Input type="number" label="Amount (BDT)" leftIcon={DollarSign} value={amount} onChange={(e) => setAmount(e.target.value)} placeholder="Min 10" required min={10} max={balance} />
           
           <Button type="submit" variant="primary" leftIcon={Send} loading={loading} fullWidth>Transfer Now</Button>

@@ -1,8 +1,9 @@
-import React, { useState } from 'react';
-import { Plus, ArrowDownLeft, ArrowUpRight, ArrowRightLeft, Send } from 'lucide-react';
+import React, { useState, useEffect } from 'react';
+import { Plus, ArrowDownLeft, ArrowUpRight, ArrowRightLeft, Send, Copy, Check } from 'lucide-react';
 import { useLanguage } from '../../context/LanguageContext';
 import { useAuth } from '../../hooks/useAuth';
 import { formatBDT } from '../../utils/formatters';
+import { supabase, doCopy } from '../../supabaseClient';
 import Card from '../ui/Card';
 import TransferModal from './TransferModal';
 
@@ -10,8 +11,27 @@ const WalletCard = ({ balance = 0, onRecharge, onWithdraw, transactions = [], or
   const { t } = useLanguage();
   const { user } = useAuth();
   const [transferOpen, setTransferOpen] = useState(false);
+  const [uniqueId, setUniqueId] = useState('');
+  const [copied, setCopied] = useState(false);
+  
   const userName = user?.user_metadata?.full_name || user?.email?.split('@')[0] || 'Player';
   
+  // ইউনিক আইডি ফেচ করা
+  useEffect(() => {
+    const fetchId = async () => {
+      if (!user?.id) return;
+      const { data } = await supabase.from('profiles').select('unique_id').eq('id', user.id).single();
+      if (data?.unique_id) setUniqueId(data.unique_id);
+    };
+    fetchId();
+  }, [user]);
+
+  const handleCopyId = () => {
+    doCopy(uniqueId);
+    setCopied(true);
+    setTimeout(() => setCopied(false), 2000);
+  };
+
   const stats = React.useMemo(() => {
     const sevenDaysAgo = new Date(); sevenDaysAgo.setDate(sevenDaysAgo.getDate() - 7);
     const recentTx = transactions.filter(tx => new Date(tx.created_at) >= sevenDaysAgo);
@@ -37,11 +57,21 @@ const WalletCard = ({ balance = 0, onRecharge, onWithdraw, transactions = [], or
           <div className="flex items-center justify-between mt-6 mb-4">
             <div>
               <p className="text-sm font-bold text-white mb-1">{userName}</p>
-              <p className="text-[10px] text-gray-400">ID: {user?.id?.slice(0, 8)}</p>
+              
+              {/* ইউনিক আইডি এবং কপি বাটন */}
+              <div className="flex items-center gap-2">
+                <p className="text-[11px] font-mono text-gray-300 bg-black/30 px-2 py-0.5 rounded border border-white/10">
+                  {uniqueId || 'Loading ID...'}
+                </p>
+                {uniqueId && (
+                  <button onClick={handleCopyId} className="text-gray-400 hover:text-white transition">
+                    {copied ? <Check className="w-3.5 h-3.5 text-green-400" /> : <Copy className="w-3.5 h-3.5" />}
+                  </button>
+                )}
+              </div>
             </div>
           </div>
 
-          {/* ৩টি বাটন */}
           <div className="grid grid-cols-3 gap-2 mt-2">
             <button onClick={onRecharge} className="flex flex-col items-center justify-center gap-1 p-2 bg-gradient-to-r from-purple-600 to-blue-600 text-white text-[11px] font-bold rounded-xl hover:shadow-lg transition">
               <Plus className="w-4 h-4" /> Add
