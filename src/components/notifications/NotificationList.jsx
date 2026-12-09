@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Bell, ChevronLeft, CheckCircle, Trash2, ChevronRight, FileText } from 'lucide-react';
 import { useNotifications } from '../../hooks/useNotifications';
 import { useLanguage } from '../../context/LanguageContext';
@@ -11,6 +11,23 @@ const NotificationList = ({ isOpen, onClose }) => {
   const [isSelecting, setIsSelecting] = useState(false);
   const [selectedIds, setSelectedIds] = useState([]);
   const [currentIndex, setCurrentIndex] = useState(null);
+
+  // মোবাইলের ব্যাক বাটন হ্যান্ডেল করা
+  useEffect(() => {
+    if (isOpen) {
+      window.history.pushState({ notificationOpen: true }, '');
+      const handlePopState = () => {
+        if (currentIndex !== null) {
+          setCurrentIndex(null); // ডিটেইলস ভিউ থেকে লিস্টে ফিরবে
+          window.history.pushState({ notificationOpen: true }, ''); // আবার ব্যাক বাটন ব্লক করবে
+        } else {
+          onClose(); // লিস্ট ভিউ থেকে বের হয়ে যাবে
+        }
+      };
+      window.addEventListener('popstate', handlePopState);
+      return () => window.removeEventListener('popstate', handlePopState);
+    }
+  }, [isOpen, currentIndex, onClose]);
 
   if (!isOpen) return null;
 

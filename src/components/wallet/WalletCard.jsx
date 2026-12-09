@@ -59,12 +59,11 @@ const WalletCard = ({ balance = 0, onRecharge, onWithdraw, transactions = [], or
               <p className="text-sm font-bold text-white mb-1">{userName}</p>
               
               {/* ইউনিক আইডি এবং কপি বাটন */}
-              <div className="flex items-center gap-2">
-                <p className="text-[11px] font-mono text-gray-300 bg-black/30 px-2 py-0.5 rounded border border-white/10">
-                  {uniqueId || 'Loading ID...'}
-                </p>
+              <div className="flex items-center gap-1.5 bg-black/40 px-2.5 py-1 rounded-lg border border-white/10 w-max mt-1">
+                <span className="text-[10px] text-gray-400 font-bold uppercase tracking-wider">BAFI ID:</span>
+                <span className="text-[12px] font-mono text-white tracking-widest">{uniqueId || '...'}</span>
                 {uniqueId && (
-                  <button onClick={handleCopyId} className="text-gray-400 hover:text-white transition">
+                  <button onClick={handleCopyId} className="ml-1 text-gray-400 hover:text-white transition p-0.5">
                     {copied ? <Check className="w-3.5 h-3.5 text-green-400" /> : <Copy className="w-3.5 h-3.5" />}
                   </button>
                 )}
