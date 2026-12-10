@@ -12,7 +12,6 @@ const NotificationList = ({ isOpen, onClose }) => {
   const [selectedIds, setSelectedIds] = useState([]);
   const [currentIndex, setCurrentIndex] = useState(null);
   
-  // রেফারেন্স ব্যবহার করে ব্যাক বাটনের হিস্টোরি ট্র্যাকিং
   const currentIndexRef = useRef(currentIndex);
   const onCloseRef = useRef(onClose);
   const longPressTimer = useRef(null);
@@ -20,27 +19,27 @@ const NotificationList = ({ isOpen, onClose }) => {
   useEffect(() => { currentIndexRef.current = currentIndex; }, [currentIndex]);
   useEffect(() => { onCloseRef.current = onClose; }, [onClose]);
 
-  // মোবাইল হার্ডওয়্যার ব্যাক বাটন হ্যান্ডেল
+  // ১. মডাল ওপেন হলে হিস্টোরিতে 'list' স্টেট পুশ করা
   useEffect(() => {
-    if (!isOpen) return;
-    
-    // মডাল ওপেন হলে হিস্টোরিতে একটি ডামি স্টেট পুশ করি
-    window.history.pushState({ notifModal: true }, '');
-    
+    if (isOpen) {
+      window.history.pushState({ notifModal: 'list' }, '');
+    }
+  }, [isOpen]);
+
+  // ২. ব্যাক বাটনের ইভেন্ট হ্যান্ডেল করা
+  useEffect(() => {
     const handlePopState = () => {
       if (currentIndexRef.current !== null) {
-        // ডিটেইলস ভিউতে থাকলে লিস্টে ফিরবে এবং আবার স্টেট পুশ করবে
+        // Details ভিউ থেকে ফিরলে লিস্টে যাবে
         setCurrentIndex(null);
-        window.history.pushState({ notifModal: true }, '');
       } else {
-        // লিস্ট ভিউতে থাকলে মডাল বন্ধ হবে
+        // List ভিউ থেকে ফিরলে মডাল বন্ধ হবে
         onCloseRef.current();
       }
     };
-    
     window.addEventListener('popstate', handlePopState);
     return () => window.removeEventListener('popstate', handlePopState);
-  }, [isOpen]);
+  }, []);
 
   if (!isOpen) return null;
 
@@ -75,16 +74,18 @@ const NotificationList = ({ isOpen, onClose }) => {
     setIsSelecting(false);
   };
 
+  // ৩. মেসেজ ওপেন করার ফাংশন (হিস্টোরিতে 'details' স্টেট পুশ করবে)
   const openMessage = async (index) => {
     if (isSelecting) return;
+    window.history.pushState({ notifModal: 'details' }, '');
     setCurrentIndex(index);
     const notif = notifications[index];
     if (!notif.is_read) await markAsRead(notif.id);
   };
 
-  // UI থেকে লিস্ট ভিউ বন্ধ করার ফাংশন
-  const handleListClose = () => {
-    window.history.back(); // এটি popstate ট্রিগার করবে এবং মডাল বন্ধ হবে
+  // ৪. UI এর ব্যাক বাটন (শুধু history.back() কল করবে)
+  const handleBackClick = () => {
+    window.history.back();
   };
 
   // ================== ডিটেইলস ভিউ ==================
@@ -93,8 +94,7 @@ const NotificationList = ({ isOpen, onClose }) => {
     return (
       <div className="fixed inset-0 z-[99999] bg-[#f3f4f6] dark:bg-gray-900 flex flex-col animate-slide-left">
         <div className="flex items-center justify-between px-4 py-3 bg-white dark:bg-gray-800 border-b border-gray-200 dark:border-gray-700 flex-shrink-0 shadow-sm">
-          {/* ডিটেইলস ভিউ থেকে ফিরে যাওয়ার বাটন (এটি সরাসরি স্টেট চেঞ্জ করবে) */}
-          <button onClick={() => setCurrentIndex(null)} className="p-1.5 bg-gray-100 dark:bg-gray-700 rounded-full shadow-sm">
+          <button onClick={handleBackClick} className="p-1.5 bg-gray-100 dark:bg-gray-700 rounded-full shadow-sm">
             <ChevronLeft className="w-6 h-6 text-gray-700 dark:text-gray-300" />
           </button>
           <div className="flex items-center gap-2">
@@ -147,8 +147,7 @@ const NotificationList = ({ isOpen, onClose }) => {
     <div className="fixed inset-0 z-[99999] bg-[#f3f4f6] dark:bg-gray-900 flex flex-col animate-slide-up">
       <div className="flex items-center justify-between px-4 py-3 bg-white dark:bg-gray-800 border-b border-gray-200 dark:border-gray-700 flex-shrink-0 shadow-sm">
         <div className="flex items-center gap-3">
-          {/* লিস্ট ভিউ থেকে বের হওয়ার বাটন (এটি হিস্টোরি ব্যাক করবে) */}
-          <button onClick={handleListClose} className="p-1.5 bg-gray-100 dark:bg-gray-700 rounded-full hover:bg-gray-200 transition"><ChevronLeft className="w-6 h-6 text-gray-700 dark:text-gray-300" /></button>
+          <button onClick={handleBackClick} className="p-1.5 bg-gray-100 dark:bg-gray-700 rounded-full hover:bg-gray-200 transition"><ChevronLeft className="w-6 h-6 text-gray-700 dark:text-gray-300" /></button>
           <h1 className="text-xl font-bold text-gray-800 dark:text-white">{isSelecting ? `${selectedIds.length} Selected` : 'Inbox'}</h1>
         </div>
         
