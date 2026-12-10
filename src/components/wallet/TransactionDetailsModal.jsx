@@ -39,7 +39,7 @@ const TransactionDetailsModal = ({ isOpen, onClose, tx }) => {
   let title = 'Transaction';
   if (tx.type === 'deposit') title = 'Cash In';
   if (tx.type === 'withdrawal') title = 'Withdrawal';
-  if (tx.type === 'purchase') title = tx.game_name || 'Top-up';
+  if (tx.type === 'purchase') title = 'Top-up';
   if (tx.type === 'transfer_in') title = 'Transfer Received';
   if (tx.type === 'transfer_out') title = 'Transfer Sent';
 
@@ -48,7 +48,6 @@ const TransactionDetailsModal = ({ isOpen, onClose, tx }) => {
   return (
     <Modal isOpen={isOpen} onClose={onClose} title="Transaction Details" size="sm">
       <div className="space-y-4">
-        
         <div className={`p-5 rounded-2xl text-center ${statusBg}`}>
           <StatusIcon className={`w-10 h-10 mx-auto mb-2 ${statusColor}`} />
           <h2 className={`text-2xl font-black ${statusColor} mb-1`}>{formatBDT(tx.amount)}</h2>
@@ -56,7 +55,6 @@ const TransactionDetailsModal = ({ isOpen, onClose, tx }) => {
         </div>
 
         <div className="bg-gray-50 dark:bg-gray-800/50 rounded-xl p-4 border border-gray-100 dark:border-gray-700 space-y-3 text-xs">
-          
           <div className="flex justify-between items-center pb-2 border-b border-gray-200 dark:border-gray-700">
             <span className="text-gray-500">Type</span>
             <span className="font-bold text-gray-800 dark:text-white">{title}</span>
@@ -73,85 +71,41 @@ const TransactionDetailsModal = ({ isOpen, onClose, tx }) => {
           {tx.type === 'deposit' && (
             <>
               <div className="grid grid-cols-2 gap-2">
-                <div>
-                  <span className="text-gray-500 block mb-0.5">Method</span>
-                  <span className="font-bold text-gray-800 dark:text-white uppercase">{tx.method}</span>
-                </div>
-                <div>
-                  <span className="text-gray-500 block mb-0.5">Sender Number</span>
-                  <div className="flex items-center">
-                    <span className="font-mono text-gray-800 dark:text-white">{tx.sender_number || 'N/A'}</span>
-                    <CopyBtn text={tx.sender_number || ''} field="sender" />
-                  </div>
-                </div>
+                <div><span className="text-gray-500 block mb-0.5">Method</span><span className="font-bold text-gray-800 dark:text-white uppercase">{tx.method}</span></div>
+                <div><span className="text-gray-500 block mb-0.5">Sender Number</span><div className="flex items-center"><span className="font-mono text-gray-800 dark:text-white">{tx.sender_number || 'N/A'}</span><CopyBtn text={tx.sender_number || ''} field="sender" /></div></div>
               </div>
               <div className="grid grid-cols-2 gap-2 pt-2 border-t border-gray-200 dark:border-gray-700">
-                <div>
-                  <span className="text-gray-500 block mb-0.5">Sender TrxID</span>
-                  <div className="flex items-center">
-                    <span className="font-mono text-gray-800 dark:text-white">{tx.reference || 'N/A'}</span>
-                    <CopyBtn text={tx.reference || ''} field="ref" />
-                  </div>
-                </div>
-                {tx.agent_trx_id && (
-                  <div>
-                    <span className="text-gray-500 block mb-0.5">Agent TrxID</span>
-                    <div className="flex items-center">
-                      <span className="font-mono text-purple-600 font-bold">{tx.agent_trx_id}</span>
-                      <CopyBtn text={tx.agent_trx_id} field="agent" />
-                    </div>
-                  </div>
-                )}
+                <div><span className="text-gray-500 block mb-0.5">Sender TrxID</span><div className="flex items-center"><span className="font-mono text-gray-800 dark:text-white">{tx.reference || 'N/A'}</span><CopyBtn text={tx.reference || ''} field="ref" /></div></div>
+                {tx.agent_trx_id && <div><span className="text-gray-500 block mb-0.5">Agent TrxID</span><div className="flex items-center"><span className="font-mono text-purple-600 font-bold">{tx.agent_trx_id}</span><CopyBtn text={tx.agent_trx_id} field="agent" /></div></div>}
               </div>
             </>
           )}
 
           {tx.type === 'purchase' && (
-            <div className="grid grid-cols-2 gap-2">
-              <div>
-                <span className="text-gray-500 block mb-0.5">Game Name</span>
-                <span className="font-bold text-gray-800 dark:text-white">{tx.game_name || 'Unknown Game'}</span>
-              </div>
-              {tx.reference && !isUUID && (
-                <div>
-                  <span className="text-gray-500 block mb-0.5">Package Name</span>
-                  <span className="font-bold text-gray-800 dark:text-white">{tx.reference}</span>
-                </div>
-              )}
+            <div className="grid grid-cols-2 gap-2 pb-2 border-b border-gray-200 dark:border-gray-700">
+              <div><span className="text-gray-500 block mb-0.5">Game Name</span><span className="font-bold text-gray-800 dark:text-white">{tx.game_name || 'Unknown Game'}</span></div>
+              <div><span className="text-gray-500 block mb-0.5">Package Name</span><span className="font-bold text-gray-800 dark:text-white">{tx.reference && !isUUID ? tx.reference : 'N/A'}</span></div>
             </div>
           )}
 
           {(tx.type === 'transfer_in' || tx.type === 'transfer_out') && (
             <div className="flex justify-between items-center">
               <span className="text-gray-500">{tx.type === 'transfer_in' ? 'Received From' : 'Sent To'}</span>
-              <span className="font-bold text-gray-800 dark:text-white truncate max-w-[150px]">{tx.reference || 'User'}</span>
+              <div className="flex items-center">
+                <span className="font-bold text-gray-800 dark:text-white truncate max-w-[150px]">
+                  {tx.reference && !isUUID ? tx.reference : 'Bafi User'}
+                </span>
+              </div>
             </div>
           )}
 
           {tx.type === 'withdrawal' && (
             <>
               <div className="grid grid-cols-2 gap-2">
-                <div>
-                  <span className="text-gray-500 block mb-0.5">Method</span>
-                  <span className="font-bold text-gray-800 dark:text-white uppercase">{tx.method}</span>
-                </div>
-                <div>
-                  <span className="text-gray-500 block mb-0.5">Account Number</span>
-                  <div className="flex items-center">
-                    <span className="font-mono text-gray-800 dark:text-white">{tx.reference || 'N/A'}</span>
-                    <CopyBtn text={tx.reference || ''} field="acc" />
-                  </div>
-                </div>
+                <div><span className="text-gray-500 block mb-0.5">Method</span><span className="font-bold text-gray-800 dark:text-white uppercase">{tx.method}</span></div>
+                <div><span className="text-gray-500 block mb-0.5">Account Number</span><div className="flex items-center"><span className="font-mono text-gray-800 dark:text-white">{tx.reference || 'N/A'}</span><CopyBtn text={tx.reference || ''} field="acc" /></div></div>
               </div>
-              {tx.agent_trx_id && (
-                <div className="pt-2 border-t border-gray-200 dark:border-gray-700">
-                  <span className="text-gray-500 block mb-0.5">Agent TrxID</span>
-                  <div className="flex items-center">
-                    <span className="font-mono text-purple-600 font-bold">{tx.agent_trx_id}</span>
-                    <CopyBtn text={tx.agent_trx_id} field="agent" />
-                  </div>
-                </div>
-              )}
+              {tx.agent_trx_id && <div className="pt-2 border-t border-gray-200 dark:border-gray-700"><span className="text-gray-500 block mb-0.5">Agent TrxID</span><div className="flex items-center"><span className="font-mono text-purple-600 font-bold">{tx.agent_trx_id}</span><CopyBtn text={tx.agent_trx_id} field="agent" /></div></div>}
             </>
           )}
 
