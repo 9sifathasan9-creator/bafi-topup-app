@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { Bell, ChevronLeft, CheckCircle, Trash2, ChevronRight, FileText, Check } from 'lucide-react';
+import { Bell, ChevronLeft, CheckCircle, Trash2, ChevronRight, FileText, Check, X } from 'lucide-react';
 import { useNotifications } from '../../hooks/useNotifications';
 import { useLanguage } from '../../context/LanguageContext';
 import { formatRelativeTime, formatBDT } from '../../utils/formatters';
@@ -11,32 +11,37 @@ const NotificationList = ({ isOpen, onClose }) => {
   const [isSelecting, setIsSelecting] = useState(false);
   const [selectedIds, setSelectedIds] = useState([]);
   const [currentIndex, setCurrentIndex] = useState(null);
+  
+  // ব্যাক বাটনের জন্য ref (যাতে বারবার রি-রেন্ডার না হয়)
   const currentIndexRef = useRef(currentIndex);
+  const onCloseRef = useRef(onClose);
   const longPressTimer = useRef(null);
 
   useEffect(() => { currentIndexRef.current = currentIndex; }, [currentIndex]);
+  useEffect(() => { onCloseRef.current = onClose; }, [onClose]);
 
-  // মোবাইল ব্যাক বাটন হ্যান্ডেল
+  // মোবাইলের ব্যাক বাটন হ্যান্ডেল
   useEffect(() => {
     if (!isOpen) return;
     
-    // মডাল ওপেন হলে হিস্টোরিতে একটি স্টেট পুশ করব
+    // মডাল ওপেন হলে একবার হিস্টোরিতে স্টেট পুশ করব
     window.history.pushState({ modal: 'notif' }, '');
     
     const handlePopState = () => {
       if (currentIndexRef.current !== null) {
         // ডিটেইলস ভিউতে থাকলে লিস্টে ফিরবে
         setCurrentIndex(null);
+        // আবার পুশ করব যাতে পরেরবার ব্যাক করলে মডাল বন্ধ হয়
         window.history.pushState({ modal: 'notif' }, '');
       } else {
         // লিস্ট ভিউতে থাকলে মডাল বন্ধ হবে
-        onClose();
+        onCloseRef.current();
       }
     };
     
     window.addEventListener('popstate', handlePopState);
     return () => window.removeEventListener('popstate', handlePopState);
-  }, [isOpen, onClose]);
+  }, [isOpen]);
 
   if (!isOpen) return null;
 
@@ -46,12 +51,11 @@ const NotificationList = ({ isOpen, onClose }) => {
     return msgObj[language] || msgObj['en'] || msgObj['bn'] || 'Notification';
   };
 
-  // লং প্রেস হ্যান্ডলার
   const handlePressStart = (id) => {
     longPressTimer.current = setTimeout(() => {
       setIsSelecting(true);
       setSelectedIds([id]);
-    }, 500); // ০.৫ সেকেন্ড চাপ ধরে রাখলে সিলেক্ট হবে
+    }, 500);
   };
 
   const handlePressEnd = () => {
@@ -73,13 +77,12 @@ const NotificationList = ({ isOpen, onClose }) => {
   };
 
   const openMessage = async (index) => {
-    if (isSelecting) return; // সিলেক্ট মোডে থাকলে মেসেজ ওপেন হবে না
+    if (isSelecting) return;
     setCurrentIndex(index);
     const notif = notifications[index];
     if (!notif.is_read) await markAsRead(notif.id);
   };
 
-  // UI Back Button (হিস্টোরি ব্যাক করবে)
   const handleUiBack = () => {
     window.history.back();
   };
@@ -150,6 +153,7 @@ const NotificationList = ({ isOpen, onClose }) => {
         {isSelecting ? (
           <div className="flex items-center gap-2">
             <button onClick={handleDeleteSelected} className="p-2 text-red-600 bg-red-50 dark:bg-red-900/30 rounded-lg flex items-center gap-1"><Trash2 className="w-5 h-5" /><span className="text-sm font-bold hidden sm:block">Delete</span></button>
+            {/* এখানেই X আইকনটি ব্যবহার করা হয়েছে */}
             <button onClick={() => { setIsSelecting(false); setSelectedIds([]); }} className="p-2 text-gray-500 bg-gray-100 dark:bg-gray-700 rounded-lg"><X className="w-5 h-5" /></button>
           </div>
         ) : (
