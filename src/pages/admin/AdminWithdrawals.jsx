@@ -7,6 +7,8 @@ import { formatBDT, formatDateTime } from '../../utils/formatters';
 import Card from '../../components/ui/Card';
 import Badge from '../../components/ui/Badge';
 import Button from '../../components/ui/Button';
+import Modal from '../../components/ui/Modal';
+import Input from '../../components/ui/Input';
 import Tabs, { TabPanel } from '../../components/ui/Tabs';
 
 const AdminWithdrawals = () => {
@@ -16,6 +18,11 @@ const AdminWithdrawals = () => {
   const [history, setHistory] = useState([]);
   const [loading, setLoading] = useState(true);
   const [activeTab, setActiveTab] = useState('pending');
+  
+  // Approval Modal State
+  const [approvingTx, setApprovingTx] = useState(null);
+  const [agentTrxId, setAgentTrxId] = useState('');
+  const [processing, setProcessing] = useState(false);
 
   const fetchData = async () => {
     setLoading(true);
@@ -28,35 +35,59 @@ const AdminWithdrawals = () => {
 
   useEffect(() => { fetchData(); }, []);
 
-  const handleApprove = async (tx) => {
+  const handleApproveClick = (tx) => {
+    setApprovingTx(tx);
+    setAgentTrxId('');
+  };
+
+  const confirmApprove = async () => {
+    if (!agentTrxId.trim()) return notifyError('Agent TrxID is required');
+    
+    setProcessing(true);
     try {
-      await supabase.from('transactions').update({ status: 'completed' }).eq('id', tx.id);
-      const { data: wallet } = await supabase.from('wallets').select('balance').eq('user_id', tx.user_id).single();
-      if (wallet) await supabase.from('wallets').update({ balance: Number(wallet.balance) - Math.abs(Number(tx.amount)) }).eq('user_id', tx.user_id);
+      // ১. ট্রানজেকশন আপডেট (Agent TrxID সহ)
+      await supabase.from('transactions').update({ status: 'completed', agent_trx_id: agentTrxId.trim() }).eq('id', approvingTx.id);
+      
+      // ২. ইউজারের ওয়ালেট থেকে টাকা কাটা
+      const { data: wallet } = await supabase.from('wallets').select('balance').eq('user_id', approvingTx.user_id).single();
+      if (wallet) {
+        await supabase.from('wallets').update({ balance: Number(wallet.balance) - Math.abs(Number(approvingTx.amount)) }).eq('user_id', approvingTx.user_id);
+      }
+      
+      // ৩. ইউজারকে নোটিফিকেশন পাঠানো
       await supabase.from('notifications').insert({
-        user_id: tx.user_id,
+        user_id: approvingTx.user_id,
         title: 'Withdrawal Approved',
         message: { 
-          en: `Dear Customer,\n\nYour withdrawal request of ৳${Math.abs(tx.amount)} has been successfully processed to your ${tx.method.toUpperCase()} account (${tx.reference}).\n\nThank you for using BAFI Topup.`, 
-          bn: `প্রিয় গ্রাহক,\n\nআপনার ৳${Math.abs(tx.amount)} এর উইথড্র রিকোয়েস্টটি আপনার ${tx.method.toUpperCase()} একাউন্টে (${tx.reference}) সফলভাবে প্রসেস করা হয়েছে।\n\nবাফি টপআপ ব্যবহার করার জন্য ধন্যবাদ।` 
+          en: `Dear Customer,\\n\\nYour withdrawal request of ৳${Math.abs(approvingTx.amount)} has been successfully processed to your ${approvingTx.method.toUpperCase()} account.\\n\\nAgent TrxID: ${agentTrxId.trim()}\\n\\nThank you for using BAFI Topup.`, 
+          bn: `প্রিয় গ্রাহক,\\n\\nআপনার ৳${Math.abs(approvingTx.amount)} এর উইথড্র রিকোয়েস্টটি আপনার ${approvingTx.method.toUpperCase()} একাউন্টে সফলভাবে প্রসেস করা হয়েছে।\\n\\nএজেন্ট TrxID: ${agentTrxId.trim()}\\n\\nবাফি টপআপ ব্যবহার করার জন্য ধন্যবাদ।` 
         },
         is_read: false
       });
-      notifySuccess('Approved & Deducted!'); fetchData();
-    } catch (err) { notifyError('Failed'); }
+
+      notifySuccess('Approved & Agent TrxID Saved!'); 
+      setApprovingTx(null);
+      fetchData();
+    } catch (err) { 
+      notifyError('Failed to approve'); 
+    } finally {
+      setProcessing(false);
+    }
   };
 
-  const handleReject = async (id) => {
-    await supabase.from('transactions').update({ status: 'failed' }).eq('id', id);
+  const handleReject = async (tx) => {
+    if (!window.confirm('Reject this withdrawal request?')) return;
+    await supabase.from('transactions').update({ status: 'failed' }).eq('id', tx.id);
+    
     await supabase.from('notifications').insert({
         user_id: tx.user_id,
         title: 'Withdrawal Rejected',
         message: { 
-          en: `Dear Customer,\n\nWe regret to inform you that your withdrawal request of ৳${Math.abs(tx.amount)} has been rejected.\n\nPlease contact our support team for further assistance.`, 
-          bn: `প্রিয় গ্রাহক,\n\nদুঃখিত, আপনার ৳${Math.abs(tx.amount)} এর উইথড্র রিকোয়েস্টটি বাতিল করা হয়েছে।\n\nঅনুগ্রহ করে আরও সহায়তার জন্য আমাদের সাপোর্ট টিমের সাথে যোগাযোগ করুন।` 
+          en: `Dear Customer,\\n\\nWe regret to inform you that your withdrawal request of ৳${Math.abs(tx.amount)} has been rejected.\\n\\nPlease contact our support team for further assistance.`, 
+          bn: `প্রিয় গ্রাহক,\\n\\nদুঃখিত, আপনার ৳${Math.abs(tx.amount)} এর উইথড্র রিকোয়েস্টটি বাতিল করা হয়েছে।\\n\\nঅনুগ্রহ করে আরও সহায়তার জন্য আমাদের সাপোর্ট টিমের সাথে যোগাযোগ করুন।` 
         },
         is_read: false
-      });
+    });
     notifySuccess('Rejected'); fetchData();
   };
 
@@ -72,12 +103,13 @@ const AdminWithdrawals = () => {
           <p className="text-gray-300">Method: <strong className="text-white uppercase">{tx.method}</strong></p>
           <p className="text-gray-300">Account: <strong className="text-white font-mono">{tx.reference}</strong></p>
           <p className="text-gray-300">Amount: <strong className="text-red-400 font-bold">{formatBDT(Math.abs(tx.amount))}</strong></p>
+          {tx.agent_trx_id && <p className="text-gray-300">Agent TrxID: <strong className="text-purple-400 font-mono">{tx.agent_trx_id}</strong></p>}
         </div>
       </div>
       <div className="flex flex-col items-end justify-between">
         <div className="flex gap-2 mt-3 md:mt-0">
-          {isPending && <Button variant="success" size="sm" leftIcon={CheckCircle} onClick={() => handleApprove(tx)}>Approve</Button>}
-          {isPending && <Button variant="danger" size="sm" leftIcon={XCircle} onClick={() => handleReject(tx.id, tx)}>Reject</Button>}
+          {isPending && <Button variant="success" size="sm" leftIcon={CheckCircle} onClick={() => handleApproveClick(tx)}>Approve</Button>}
+          {isPending && <Button variant="danger" size="sm" leftIcon={XCircle} onClick={() => handleReject(tx)}>Reject</Button>}
         </div>
       </div>
     </Card>
@@ -86,7 +118,10 @@ const AdminWithdrawals = () => {
   return (
     <div className="space-y-5">
       <div className="flex justify-between items-center">
-        <div className="flex items-center gap-3"><button onClick={() => navigate(-1)} className="p-1.5 bg-white/10 hover:bg-white/20 text-white rounded-lg transition"><ArrowLeft className="w-5 h-5" /></button><h1 className="text-2xl font-bold text-white flex items-center gap-2"><Send className="w-6 h-6" /> Manage Withdrawals</h1></div>
+        <div className="flex items-center gap-3">
+          <button onClick={() => navigate(-1)} className="p-1.5 bg-white/10 hover:bg-white/20 text-white rounded-lg transition"><ArrowLeft className="w-5 h-5" /></button>
+          <h1 className="text-2xl font-bold text-white flex items-center gap-2"><Send className="w-6 h-6" /> Manage Withdrawals</h1>
+        </div>
         <button onClick={fetchData} className="p-2 bg-white/10 text-white rounded-lg hover:bg-white/20 transition"><RefreshCw className={`w-5 h-5 ${loading ? 'animate-spin' : ''}`} /></button>
       </div>
 
@@ -102,6 +137,32 @@ const AdminWithdrawals = () => {
           </TabPanel>
         </>
       )}
+
+      {/* Approval Modal (Agent TrxID) */}
+      <Modal isOpen={!!approvingTx} onClose={() => setApprovingTx(null)} title="Approve Withdrawal" size="sm">
+        {approvingTx && (
+          <div className="space-y-4">
+            <div className="p-3 bg-gray-800 rounded-lg text-sm space-y-1 text-gray-300">
+              <p>User: <strong className="text-white">{approvingTx.profiles?.email}</strong></p>
+              <p>Amount: <strong className="text-green-400">{formatBDT(Math.abs(approvingTx.amount))}</strong></p>
+              <p>Method: <strong className="text-white uppercase">{approvingTx.method}</strong></p>
+              <p>Account: <strong className="text-white font-mono">{approvingTx.reference}</strong></p>
+            </div>
+            <Input 
+              label="Agent Transaction ID (Required)" 
+              value={agentTrxId} 
+              onChange={(e) => setAgentTrxId(e.target.value)} 
+              placeholder="e.g. 8N7A2B3C4D" 
+              required
+            />
+            <p className="text-[10px] text-gray-500">Enter the TrxID you received from the payment gateway (bKash/Nagad) after sending the money.</p>
+            <div className="flex gap-3 pt-2">
+              <Button variant="secondary" onClick={() => setApprovingTx(null)} fullWidth>Cancel</Button>
+              <Button variant="success" onClick={confirmApprove} loading={processing} fullWidth>Confirm Approval</Button>
+            </div>
+          </div>
+        )}
+      </Modal>
     </div>
   );
 };

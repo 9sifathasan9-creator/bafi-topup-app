@@ -72,40 +72,53 @@ const TransactionDetailsModal = ({ isOpen, onClose, tx }) => {
 
           {tx.type === 'deposit' && (
             <>
-              <div className="flex justify-between items-center">
-                <span className="text-gray-500">Method</span>
-                <span className="font-bold text-gray-800 dark:text-white uppercase">{tx.method}</span>
-              </div>
-              <div className="flex justify-between items-center">
-                <span className="text-gray-500">Sender Number</span>
-                <div className="flex items-center">
-                  <span className="font-mono text-gray-800 dark:text-white">{tx.sender_number || 'N/A'}</span>
-                  <CopyBtn text={tx.sender_number || ''} field="sender" />
+              <div className="grid grid-cols-2 gap-2">
+                <div>
+                  <span className="text-gray-500 block mb-0.5">Method</span>
+                  <span className="font-bold text-gray-800 dark:text-white uppercase">{tx.method}</span>
+                </div>
+                <div>
+                  <span className="text-gray-500 block mb-0.5">Sender Number</span>
+                  <div className="flex items-center">
+                    <span className="font-mono text-gray-800 dark:text-white">{tx.sender_number || 'N/A'}</span>
+                    <CopyBtn text={tx.sender_number || ''} field="sender" />
+                  </div>
                 </div>
               </div>
-              <div className="flex justify-between items-center">
-                <span className="text-gray-500">TrxID</span>
-                <div className="flex items-center">
-                  <span className="font-mono text-gray-800 dark:text-white">{tx.reference || 'N/A'}</span>
-                  <CopyBtn text={tx.reference || ''} field="ref" />
+              <div className="grid grid-cols-2 gap-2 pt-2 border-t border-gray-200 dark:border-gray-700">
+                <div>
+                  <span className="text-gray-500 block mb-0.5">Sender TrxID</span>
+                  <div className="flex items-center">
+                    <span className="font-mono text-gray-800 dark:text-white">{tx.reference || 'N/A'}</span>
+                    <CopyBtn text={tx.reference || ''} field="ref" />
+                  </div>
                 </div>
+                {tx.agent_trx_id && (
+                  <div>
+                    <span className="text-gray-500 block mb-0.5">Agent TrxID</span>
+                    <div className="flex items-center">
+                      <span className="font-mono text-purple-600 font-bold">{tx.agent_trx_id}</span>
+                      <CopyBtn text={tx.agent_trx_id} field="agent" />
+                    </div>
+                  </div>
+                )}
               </div>
             </>
           )}
 
           {tx.type === 'purchase' && (
-            <>
-              <div className="flex justify-between items-center">
-                <span className="text-gray-500">Game</span>
+            <div className="grid grid-cols-2 gap-2">
+              <div>
+                <span className="text-gray-500 block mb-0.5">Game Name</span>
                 <span className="font-bold text-gray-800 dark:text-white">{tx.game_name || 'Unknown Game'}</span>
               </div>
               {tx.reference && !isUUID && (
-                <div className="flex justify-between items-center">
-                  <span className="text-gray-500">Package</span>
+                <div>
+                  <span className="text-gray-500 block mb-0.5">Package Name</span>
                   <span className="font-bold text-gray-800 dark:text-white">{tx.reference}</span>
                 </div>
               )}
-            </>
+            </div>
           )}
 
           {(tx.type === 'transfer_in' || tx.type === 'transfer_out') && (
@@ -117,17 +130,28 @@ const TransactionDetailsModal = ({ isOpen, onClose, tx }) => {
 
           {tx.type === 'withdrawal' && (
             <>
-              <div className="flex justify-between items-center">
-                <span className="text-gray-500">Method</span>
-                <span className="font-bold text-gray-800 dark:text-white uppercase">{tx.method}</span>
-              </div>
-              <div className="flex justify-between items-center">
-                <span className="text-gray-500">Account Number</span>
-                <div className="flex items-center">
-                  <span className="font-mono text-gray-800 dark:text-white">{tx.reference || 'N/A'}</span>
-                  <CopyBtn text={tx.reference || ''} field="acc" />
+              <div className="grid grid-cols-2 gap-2">
+                <div>
+                  <span className="text-gray-500 block mb-0.5">Method</span>
+                  <span className="font-bold text-gray-800 dark:text-white uppercase">{tx.method}</span>
+                </div>
+                <div>
+                  <span className="text-gray-500 block mb-0.5">Account Number</span>
+                  <div className="flex items-center">
+                    <span className="font-mono text-gray-800 dark:text-white">{tx.reference || 'N/A'}</span>
+                    <CopyBtn text={tx.reference || ''} field="acc" />
+                  </div>
                 </div>
               </div>
+              {tx.agent_trx_id && (
+                <div className="pt-2 border-t border-gray-200 dark:border-gray-700">
+                  <span className="text-gray-500 block mb-0.5">Agent TrxID</span>
+                  <div className="flex items-center">
+                    <span className="font-mono text-purple-600 font-bold">{tx.agent_trx_id}</span>
+                    <CopyBtn text={tx.agent_trx_id} field="agent" />
+                  </div>
+                </div>
+              )}
             </>
           )}
 
