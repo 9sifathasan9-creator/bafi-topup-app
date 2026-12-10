@@ -6,7 +6,7 @@ import SkeletonLoader from '../common/SkeletonLoader';
 import TransactionItem from './TransactionItem';
 import Button from '../ui/Button';
 
-const TransactionList = ({ transactions = [], loading = false }) => {
+const TransactionList = ({ transactions = [], loading = false, onItemClick }) => {
   const { t } = useLanguage();
   const [filter, setFilter] = useState('all');
   const [visibleCount, setVisibleCount] = useState(5);
@@ -37,7 +37,7 @@ const TransactionList = ({ transactions = [], loading = false }) => {
       {filteredTx.length === 0 ? (
         <EmptyState icon={Receipt} title={t('noTransactions') || 'No transactions found'} description="Try changing the filter." />
       ) : (
-        <div className="divide-y divide-gray-100 dark:divide-gray-800">{visibleTx.map((tx) => <TransactionItem key={tx.id} transaction={tx} />)}</div>
+        <div className="divide-y divide-gray-100 dark:divide-gray-800">{visibleTx.map((tx) => <div key={tx.id} onClick={() => onItemClick?.(tx)}><TransactionItem transaction={tx} /></div>)}</div>
       )}
       {visibleCount < filteredTx.length && (
         <Button variant="secondary" size="sm" onClick={() => setVisibleCount(prev => prev + 5)} className="w-full mt-4">Load More</Button>

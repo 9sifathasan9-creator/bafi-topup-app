@@ -8,22 +8,27 @@ const TransactionItem = ({ transaction }) => {
   const isPositive = Number(transaction.amount) > 0;
   
   // টাইটেল লজিক
-  let title = transaction.game_name || transaction.reference;
-  if (!title) {
-    if (transaction.type === 'transfer_in') title = language === 'bn' ? 'টাকা গ্রহণ' : 'Transfer Received';
-    else if (transaction.type === 'transfer_out') title = language === 'bn' ? 'টাকা প্রেরণ' : 'Transfer Sent';
-    else title = isPositive ? 'Deposit' : 'Purchase';
-  }
+  let title = '';
+  if (transaction.type === 'deposit') title = language === 'bn' ? 'ক্যাশ ইন' : 'Cash In';
+  else if (transaction.type === 'withdrawal') title = language === 'bn' ? 'উইথড্র' : 'Withdraw';
+  else if (transaction.type === 'purchase') title = transaction.game_name || (language === 'bn' ? 'টপ-আপ' : 'Top-up');
+  else if (transaction.type === 'transfer_in') title = language === 'bn' ? 'টাকা গ্রহণ' : 'Transfer Received';
+  else if (transaction.type === 'transfer_out') title = language === 'bn' ? 'টাকা প্রেরণ' : 'Transfer Sent';
+  else title = transaction.reference || 'Transaction';
+
+  // ইউনিক ট্রানজেকশন আইডি (যেমন: TRX-A1B2C3D4)
+  const trxId = transaction.id ? `TRX-${transaction.id.slice(0, 8).toUpperCase()}` : 'N/A';
 
   return (
-    <div className="flex items-center justify-between py-3 border-b border-gray-100 dark:border-gray-800 last:border-0">
+    <div className="flex items-center justify-between py-3 border-b border-gray-100 dark:border-gray-700 last:border-0">
       <div className="flex items-center gap-3">
-        <div className="w-10 h-10 rounded-xl bg-gray-50 dark:bg-gray-800 border border-gray-100 dark:border-gray-700 flex items-center justify-center flex-shrink-0">
+        <div className="w-10 h-10 rounded-xl bg-gray-50 dark:bg-gray-700 border border-gray-100 dark:border-gray-600 flex items-center justify-center flex-shrink-0">
           <img src="/icon-192.png" alt="Logo" className="w-6 h-6 rounded-md object-cover" />
         </div>
         <div>
           <p className="text-sm font-bold text-gray-800 dark:text-white line-clamp-1">{title}</p>
-          <p className="text-[10px] text-gray-500 dark:text-gray-400 mt-0.5">{formatDateTime(transaction.created_at)}</p>
+          <p className="text-[10px] text-purple-600 dark:text-purple-400 font-mono mt-0.5">{trxId}</p>
+          <p className="text-[10px] text-gray-500 dark:text-gray-400">{formatDateTime(transaction.created_at)}</p>
         </div>
       </div>
       <div className="text-right">

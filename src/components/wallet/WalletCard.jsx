@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { Link } from 'react-router-dom';
 import { Plus, ArrowDownLeft, ArrowUpRight, ArrowRightLeft, Send, Copy, Check } from 'lucide-react';
 import { useLanguage } from '../../context/LanguageContext';
 import { useAuth } from '../../hooks/useAuth';
@@ -85,22 +86,35 @@ const WalletCard = ({ balance = 0, onRecharge, onWithdraw, transactions = [], or
         </div>
       </Card>
 
+      {/* ৭ দিনের স্ট্যাটস (এখন ক্লিকেবল) */}
       <div className="grid grid-cols-3 gap-3">
-        <Card variant="gaming" padding="sm" className="flex flex-col items-center justify-center text-center py-4 bg-white dark:bg-gray-800/80">
-          <div className="w-8 h-8 rounded-lg bg-green-100 dark:bg-green-900/30 flex items-center justify-center mb-2"><ArrowDownLeft className="w-4 h-4 text-green-600" /></div>
-          <p className="text-sm sm:text-lg font-black text-gray-800 dark:text-white leading-none mb-1">{formatBDT(stats.weeklyDeposit)}</p>
-          <p className="text-[9px] sm:text-[10px] font-medium text-gray-500">7D Recharge</p>
-        </Card>
-        <Card variant="gaming" padding="sm" className="flex flex-col items-center justify-center text-center py-4 bg-white dark:bg-gray-800/80">
-          <div className="w-8 h-8 rounded-lg bg-blue-100 dark:bg-blue-900/30 flex items-center justify-center mb-2"><ArrowUpRight className="w-4 h-4 text-blue-600" /></div>
-          <p className="text-sm sm:text-lg font-black text-gray-800 dark:text-white leading-none mb-1">{stats.weeklyOrders}</p>
-          <p className="text-[9px] sm:text-[10px] font-medium text-gray-500">7D Orders</p>
-        </Card>
-        <Card variant="gaming" padding="sm" className="flex flex-col items-center justify-center text-center py-4 bg-white dark:bg-gray-800/80">
-          <div className="w-8 h-8 rounded-lg bg-purple-100 dark:bg-purple-900/30 flex items-center justify-center mb-2"><ArrowUpRight className="w-4 h-4 text-purple-600" /></div>
-          <p className="text-sm sm:text-lg font-black text-gray-800 dark:text-white leading-none mb-1">{formatBDT(stats.weeklySpent)}</p>
-          <p className="text-[9px] sm:text-[10px] font-medium text-gray-500">7D Spent</p>
-        </Card>
+        <Link to="/orders" className="block">
+          <Card variant="gaming" padding="sm" className="flex flex-col items-center justify-center text-center py-4 bg-white dark:bg-gray-800/80 hover:border-purple-500 transition cursor-pointer h-full">
+            <div className="w-8 h-8 rounded-lg bg-green-100 dark:bg-green-900/30 flex items-center justify-center mb-2">
+              <ArrowDownLeft className="w-4 h-4 text-green-600" />
+            </div>
+            <p className="text-sm sm:text-lg font-black text-gray-800 dark:text-white leading-none mb-1">{formatBDT(stats.weeklyDeposit)}</p>
+            <p className="text-[9px] sm:text-[10px] font-medium text-gray-500">7D Recharge</p>
+          </Card>
+        </Link>
+        <Link to="/orders" className="block">
+          <Card variant="gaming" padding="sm" className="flex flex-col items-center justify-center text-center py-4 bg-white dark:bg-gray-800/80 hover:border-purple-500 transition cursor-pointer h-full">
+            <div className="w-8 h-8 rounded-lg bg-blue-100 dark:bg-blue-900/30 flex items-center justify-center mb-2">
+              <ArrowUpRight className="w-4 h-4 text-blue-600" />
+            </div>
+            <p className="text-sm sm:text-lg font-black text-gray-800 dark:text-white leading-none mb-1">{stats.weeklyOrders}</p>
+            <p className="text-[9px] sm:text-[10px] font-medium text-gray-500">7D Orders</p>
+          </Card>
+        </Link>
+        <Link to="/orders" className="block">
+          <Card variant="gaming" padding="sm" className="flex flex-col items-center justify-center text-center py-4 bg-white dark:bg-gray-800/80 hover:border-purple-500 transition cursor-pointer h-full">
+            <div className="w-8 h-8 rounded-lg bg-purple-100 dark:bg-purple-900/30 flex items-center justify-center mb-2">
+              <ArrowUpRight className="w-4 h-4 text-purple-600" />
+            </div>
+            <p className="text-sm sm:text-lg font-black text-gray-800 dark:text-white leading-none mb-1">{formatBDT(stats.weeklySpent)}</p>
+            <p className="text-[9px] sm:text-[10px] font-medium text-gray-500">7D Spent</p>
+          </Card>
+        </Link>
       </div>
 
       <TransferModal isOpen={transferOpen} onClose={() => setTransferOpen(false)} />
