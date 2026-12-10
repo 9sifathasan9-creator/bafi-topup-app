@@ -1,0 +1,139 @@
+import React from 'react';
+import { X, CheckCircle, Clock, XCircle, Copy, Check, FileText } from 'lucide-react';
+import { formatBDT, formatDateTime } from '../../utils/formatters';
+import { doCopy } from '../../supabaseClient';
+import Modal from '../ui/Modal';
+
+const TransactionDetailsModal = ({ isOpen, onClose, tx }) => {
+  const [copied, setCopied] = React.useState('');
+
+  if (!tx) return null;
+
+  const handleCopy = (text, field) => {
+    doCopy(text);
+    setCopied(field);
+    setTimeout(() => setCopied(''), 2000);
+  };
+
+  const CopyBtn = ({ text, field }) => (
+    <button onClick={() => handleCopy(text, field)} className="ml-2 p-1 text-gray-400 hover:text-purple-500 transition">
+      {copied === field ? <Check className="w-3.5 h-3.5 text-green-500" /> : <Copy className="w-3.5 h-3.5" />}
+    </button>
+  );
+
+  const isSuccess = tx.status === 'completed';
+  const isPending = tx.status === 'pending';
+  const isFailed = tx.status === 'failed' || tx.status === 'cancelled';
+  
+  const StatusIcon = isSuccess ? CheckCircle : isPending ? Clock : XCircle;
+  const statusColor = isSuccess ? 'text-green-500' : isPending ? 'text-yellow-500' : 'text-red-500';
+  const statusBg = isSuccess ? 'bg-green-50 dark:bg-green-900/20' : isPending ? 'bg-yellow-50 dark:bg-yellow-900/20' : 'bg-red-50 dark:bg-red-900/20';
+
+  let title = 'Transaction';
+  if (tx.type === 'deposit') title = 'Cash In (Deposit)';
+  if (tx.type === 'withdrawal') title = 'Withdrawal';
+  if (tx.type === 'purchase') title = `Top-up: ${tx.game_name || 'Game'}`;
+  if (tx.type === 'transfer_in') title = 'Transfer Received';
+  if (tx.type === 'transfer_out') title = 'Transfer Sent';
+
+  return (
+    <Modal isOpen={isOpen} onClose={onClose} title="Transaction Details" showCloseButton={true}>
+      <div className="space-y-4">
+        
+        {/* হেডার (স্ট্যাটাস ও এমাউন্ট) */}
+        <div className={`p-6 rounded-2xl text-center ${statusBg}`}>
+          <StatusIcon className={`w-12 h-12 mx-auto mb-2 ${statusColor}`} />
+          <h2 className={`text-3xl font-black ${statusColor} mb-1`}>{formatBDT(tx.amount)}</h2>
+          <p className="text-sm font-bold text-gray-700 dark:text-gray-300 capitalize">{tx.status}</p>
+        </div>
+
+        {/* বিস্তারিত তথ্য */}
+        <div className="bg-gray-50 dark:bg-gray-800/50 rounded-xl p-4 border border-gray-100 dark:border-gray-700 space-y-3 text-sm">
+          
+          <div className="flex justify-between items-center pb-2 border-b border-gray-200 dark:border-gray-700">
+            <span className="text-gray-500">Transaction Type</span>
+            <span className="font-bold text-gray-800 dark:text-white">{title}</span>
+          </div>
+
+          <div className="flex justify-between items-center">
+            <span className="text-gray-500">Transaction ID</span>
+            <div className="flex items-center">
+              <span className="font-mono text-xs text-purple-600 font-bold">TRX-{tx.id?.slice(0, 8).toUpperCase()}</span>
+              <CopyBtn text={tx.id} field="id" />
+            </div>
+          </div>
+
+          {tx.type === 'deposit' && (
+            <>
+              <div className="flex justify-between items-center">
+                <span className="text-gray-500">Method</span>
+                <span className="font-bold text-gray-800 dark:text-white uppercase">{tx.method}</span>
+              </div>
+              <div className="flex justify-between items-center">
+                <span className="text-gray-500">Sender Number</span>
+                <div className="flex items-center">
+                  <span className="font-mono text-xs text-gray-800 dark:text-white">{tx.sender_number || 'N/A'}</span>
+                  <CopyBtn text={tx.sender_number || ''} field="sender" />
+                </div>
+              </div>
+              <div className="flex justify-between items-center">
+                <span className="text-gray-500">Agent TrxID</span>
+                <div className="flex items-center">
+                  <span className="font-mono text-xs text-gray-800 dark:text-white">{tx.reference || 'N/A'}</span>
+                  <CopyBtn text={tx.reference || ''} field="ref" />
+                </div>
+              </div>
+            </>
+          )}
+
+          {tx.type === 'purchase' && (
+            <>
+              <div className="flex justify-between items-center">
+                <span className="text-gray-500">Game</span>
+                <span className="font-bold text-gray-800 dark:text-white">{tx.game_name}</span>
+              </div>
+              <div className="flex justify-between items-center">
+                <span className="text-gray-500">Package</span>
+                <span className="font-bold text-gray-800 dark:text-white">{tx.reference || 'N/A'}</span>
+              </div>
+            </>
+          )}
+
+          {(tx.type === 'transfer_in' || tx.type === 'transfer_out') && (
+            <div className="flex justify-between items-center">
+              <span className="text-gray-500">{tx.type === 'transfer_in' ? 'Received From' : 'Sent To'}</span>
+              <span className="font-bold text-gray-800 dark:text-white">{tx.reference || 'N/A'}</span>
+            </div>
+          )}
+
+          {tx.type === 'withdrawal' && (
+            <>
+              <div className="flex justify-between items-center">
+                <span className="text-gray-500">Method</span>
+                <span className="font-bold text-gray-800 dark:text-white uppercase">{tx.method}</span>
+              </div>
+              <div className="flex justify-between items-center">
+                <span className="text-gray-500">Account Number</span>
+                <div className="flex items-center">
+                  <span className="font-mono text-xs text-gray-800 dark:text-white">{tx.reference || 'N/A'}</span>
+                  <CopyBtn text={tx.reference || ''} field="acc" />
+                </div>
+              </div>
+            </>
+          )}
+
+          <div className="flex justify-between items-center pt-2 border-t border-gray-200 dark:border-gray-700">
+            <span className="text-gray-500">Date & Time</span>
+            <span className="text-xs text-gray-800 dark:text-white">{formatDateTime(tx.created_at)}</span>
+          </div>
+        </div>
+
+        <button onClick={onClose} className="w-full py-3 bg-gray-200 dark:bg-gray-700 text-gray-800 dark:text-white font-bold rounded-xl mt-2 hover:bg-gray-300 transition">
+          Close Details
+        </button>
+      </div>
+    </Modal>
+  );
+};
+
+export default TransactionDetailsModal;

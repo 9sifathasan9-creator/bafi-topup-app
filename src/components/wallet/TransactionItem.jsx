@@ -11,7 +11,11 @@ const TransactionItem = ({ transaction }) => {
   let title = '';
   if (transaction.type === 'deposit') title = language === 'bn' ? 'ক্যাশ ইন' : 'Cash In';
   else if (transaction.type === 'withdrawal') title = language === 'bn' ? 'উইথড্র' : 'Withdraw';
-  else if (transaction.type === 'purchase') title = transaction.game_name || (language === 'bn' ? 'টপ-আপ' : 'Top-up');
+  else if (transaction.type === 'purchase') {
+    const game = transaction.game_name || 'Game';
+    const pkg = transaction.reference ? ` (${transaction.reference})` : '';
+    title = `Top-up: ${game}${pkg}`;
+  }
   else if (transaction.type === 'transfer_in') title = language === 'bn' ? 'টাকা গ্রহণ' : 'Transfer Received';
   else if (transaction.type === 'transfer_out') title = language === 'bn' ? 'টাকা প্রেরণ' : 'Transfer Sent';
   else title = transaction.reference || 'Transaction';

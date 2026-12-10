@@ -34,15 +34,23 @@ const WalletCard = ({ balance = 0, onRecharge, onWithdraw, transactions = [], or
   };
 
   const stats = React.useMemo(() => {
+    if (!transactions || !Array.isArray(transactions)) return { weeklyDeposit: 0, weeklySpent: 0, weeklyOrders: 0 };
     const sevenDaysAgo = new Date(); sevenDaysAgo.setDate(sevenDaysAgo.getDate() - 7);
-    const recentTx = transactions.filter(tx => new Date(tx.created_at) >= sevenDaysAgo);
-    const recentOrders = orders.filter(o => new Date(o.created_at) >= sevenDaysAgo);
-    return {
-      weeklyDeposit: recentTx.filter(tx => tx.type === 'deposit' && tx.status === 'completed').reduce((sum, tx) => sum + Number(tx.amount), 0),
-      weeklySpent: recentTx.filter(tx => tx.type === 'purchase' && tx.status === 'completed').reduce((sum, tx) => sum + Math.abs(Number(tx.amount)), 0),
-      weeklyOrders: recentOrders.length
-    };
-  }, [transactions, orders]);
+
+    let weeklyDeposit = 0;
+    let weeklySpent = 0;
+    let weeklyOrders = 0;
+
+    transactions.forEach(tx => {
+      const txDate = new Date(tx.created_at);
+      if (txDate >= sevenDaysAgo) {
+        if (tx.type === 'deposit' && tx.status === 'completed') weeklyDeposit += Number(tx.amount);
+        if (tx.type === 'purchase' && tx.status === 'completed') { weeklySpent += Math.abs(Number(tx.amount)); weeklyOrders++; }
+        if (tx.type === 'transfer_out' && tx.status === 'completed') weeklySpent += Math.abs(Number(tx.amount));
+      }
+    });
+    return { weeklyDeposit, weeklySpent, weeklyOrders };
+  }, [transactions]);
 
   return (
     <div className="space-y-4">
