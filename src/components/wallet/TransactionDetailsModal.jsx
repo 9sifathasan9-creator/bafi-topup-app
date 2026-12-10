@@ -43,13 +43,12 @@ const TransactionDetailsModal = ({ isOpen, onClose, tx }) => {
   if (tx.type === 'transfer_in') title = 'Transfer Received';
   if (tx.type === 'transfer_out') title = 'Transfer Sent';
 
-  // ট্রান্সফার হলে ডাটা পার্স করা
   let transferName = '';
   let transferAvatar = '';
   if (tx.type === 'transfer_in' || tx.type === 'transfer_out') {
     try {
       const parsed = JSON.parse(tx.reference);
-      transferName = parsed.name;
+      transferName = parsed.name || tx.reference;
       transferAvatar = parsed.avatar;
     } catch (e) {
       transferName = tx.reference;
