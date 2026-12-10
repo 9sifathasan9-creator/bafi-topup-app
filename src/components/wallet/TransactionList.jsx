@@ -63,7 +63,7 @@ const TransactionList = ({ transactions = [], loading = false }) => {
         <Button variant="secondary" size="sm" onClick={() => setVisibleCount(prev => prev + 5)} className="w-full mt-4">Load More</Button>
       )}
 
-      <TransactionDetailsModal isOpen={!!selectedTx} onClose={() => setSelectedTx(null)} tx={selectedTx} />
+      <TransactionDetailsModal isOpen={!!selectedTx} onClose={() => { window.history.back(); setSelectedTx(null); }} tx={selectedTx} />
     </div>
   );
 };

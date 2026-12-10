@@ -7,21 +7,29 @@ const TransactionItem = ({ transaction }) => {
   const { t, language } = useLanguage();
   const isPositive = Number(transaction.amount) > 0;
   
-  // টাইটেল লজিক
   let title = '';
-  if (transaction.type === 'deposit') title = language === 'bn' ? 'ক্যাশ ইন' : 'Cash In';
-  else if (transaction.type === 'withdrawal') title = language === 'bn' ? 'উইথড্র' : 'Withdraw';
-  else if (transaction.type === 'purchase') {
-    const game = transaction.game_name || 'Game';
-    const pkg = transaction.reference ? ` (${transaction.reference})` : '';
-    title = `Top-up: ${game}${pkg}`;
-  }
-  else if (transaction.type === 'transfer_in') title = language === 'bn' ? 'টাকা গ্রহণ' : 'Transfer Received';
-  else if (transaction.type === 'transfer_out') title = language === 'bn' ? 'টাকা প্রেরণ' : 'Transfer Sent';
-  else title = transaction.reference || 'Transaction';
+  let subtitle = '';
 
-  // ইউনিক ট্রানজেকশন আইডি (যেমন: TRX-A1B2C3D4)
-  const trxId = transaction.id ? `TRX-${transaction.id.slice(0, 8).toUpperCase()}` : 'N/A';
+  if (transaction.type === 'deposit') {
+    title = language === 'bn' ? 'ক্যাশ ইন' : 'Cash In';
+    subtitle = transaction.method?.toUpperCase();
+  } else if (transaction.type === 'withdrawal') {
+    title = language === 'bn' ? 'উইথড্র' : 'Withdraw';
+    subtitle = transaction.method?.toUpperCase();
+  } else if (transaction.type === 'purchase') {
+    title = transaction.game_name || (language === 'bn' ? 'টপ-আপ' : 'Top-up');
+    // যদি reference একটি UUID হয়, তবে সেটা দেখাব না
+    const isUUID = transaction.reference?.length > 20 && transaction.reference.includes('-');
+    subtitle = transaction.reference && !isUUID ? transaction.reference : '';
+  } else if (transaction.type === 'transfer_in') {
+    title = language === 'bn' ? 'টাকা গ্রহণ' : 'Transfer Received';
+    subtitle = transaction.reference ? `From: ${transaction.reference}` : '';
+  } else if (transaction.type === 'transfer_out') {
+    title = language === 'bn' ? 'টাকা প্রেরণ' : 'Transfer Sent';
+    subtitle = transaction.reference ? `To: ${transaction.reference}` : '';
+  } else {
+    title = transaction.reference || 'Transaction';
+  }
 
   return (
     <div className="flex items-center justify-between py-3 border-b border-gray-100 dark:border-gray-700 last:border-0">
@@ -31,8 +39,8 @@ const TransactionItem = ({ transaction }) => {
         </div>
         <div>
           <p className="text-sm font-bold text-gray-800 dark:text-white line-clamp-1">{title}</p>
-          <p className="text-[10px] text-purple-600 dark:text-purple-400 font-mono mt-0.5">{trxId}</p>
-          <p className="text-[10px] text-gray-500 dark:text-gray-400">{formatDateTime(transaction.created_at)}</p>
+          {subtitle && <p className="text-[10px] text-purple-600 dark:text-purple-400 font-medium truncate max-w-[150px]">{subtitle}</p>}
+          <p className="text-[10px] text-gray-500 dark:text-gray-400 mt-0.5">{formatDateTime(transaction.created_at)}</p>
         </div>
       </div>
       <div className="text-right">

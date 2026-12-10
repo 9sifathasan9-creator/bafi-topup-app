@@ -1,5 +1,5 @@
-import React from 'react';
-import { X, CheckCircle, Clock, XCircle, Copy, Check, FileText } from 'lucide-react';
+import React, { useEffect } from 'react';
+import { CheckCircle, Clock, XCircle, Copy, Check } from 'lucide-react';
 import { formatBDT, formatDateTime } from '../../utils/formatters';
 import { doCopy } from '../../supabaseClient';
 import Modal from '../ui/Modal';
@@ -7,7 +7,21 @@ import Modal from '../ui/Modal';
 const TransactionDetailsModal = ({ isOpen, onClose, tx }) => {
   const [copied, setCopied] = React.useState('');
 
-  if (!tx) return null;
+  // মোবাইল ব্যাক বাটন হ্যান্ডেল
+  useEffect(() => {
+    if (!isOpen) return;
+    
+    window.history.pushState({ trxModal: true }, '');
+    
+    const handlePopState = () => {
+      onClose();
+    };
+    
+    window.addEventListener('popstate', handlePopState);
+    return () => window.removeEventListener('popstate', handlePopState);
+  }, [isOpen, onClose]);
+
+  if (!tx || !isOpen) return null;
 
   const handleCopy = (text, field) => {
     doCopy(text);
@@ -36,29 +50,32 @@ const TransactionDetailsModal = ({ isOpen, onClose, tx }) => {
   if (tx.type === 'transfer_in') title = 'Transfer Received';
   if (tx.type === 'transfer_out') title = 'Transfer Sent';
 
+  // UUID চেক (যদি পুরনো ডাটা থাকে)
+  const isUUID = tx.reference?.length > 20 && tx.reference.includes('-');
+
   return (
-    <Modal isOpen={isOpen} onClose={onClose} title="Transaction Details" showCloseButton={true}>
+    <Modal isOpen={isOpen} onClose={onClose} title="Transaction Details" size="sm">
       <div className="space-y-4">
         
         {/* হেডার (স্ট্যাটাস ও এমাউন্ট) */}
-        <div className={`p-6 rounded-2xl text-center ${statusBg}`}>
-          <StatusIcon className={`w-12 h-12 mx-auto mb-2 ${statusColor}`} />
-          <h2 className={`text-3xl font-black ${statusColor} mb-1`}>{formatBDT(tx.amount)}</h2>
-          <p className="text-sm font-bold text-gray-700 dark:text-gray-300 capitalize">{tx.status}</p>
+        <div className={`p-5 rounded-2xl text-center ${statusBg}`}>
+          <StatusIcon className={`w-10 h-10 mx-auto mb-2 ${statusColor}`} />
+          <h2 className={`text-2xl font-black ${statusColor} mb-1`}>{formatBDT(tx.amount)}</h2>
+          <p className="text-xs font-bold text-gray-700 dark:text-gray-300 capitalize">{tx.status}</p>
         </div>
 
         {/* বিস্তারিত তথ্য */}
-        <div className="bg-gray-50 dark:bg-gray-800/50 rounded-xl p-4 border border-gray-100 dark:border-gray-700 space-y-3 text-sm">
+        <div className="bg-gray-50 dark:bg-gray-800/50 rounded-xl p-4 border border-gray-100 dark:border-gray-700 space-y-2 text-xs">
           
           <div className="flex justify-between items-center pb-2 border-b border-gray-200 dark:border-gray-700">
-            <span className="text-gray-500">Transaction Type</span>
+            <span className="text-gray-500">Type</span>
             <span className="font-bold text-gray-800 dark:text-white">{title}</span>
           </div>
 
           <div className="flex justify-between items-center">
             <span className="text-gray-500">Transaction ID</span>
             <div className="flex items-center">
-              <span className="font-mono text-xs text-purple-600 font-bold">TRX-{tx.id?.slice(0, 8).toUpperCase()}</span>
+              <span className="font-mono text-purple-600 font-bold">TRX-{tx.id?.slice(0, 8).toUpperCase()}</span>
               <CopyBtn text={tx.id} field="id" />
             </div>
           </div>
@@ -72,15 +89,8 @@ const TransactionDetailsModal = ({ isOpen, onClose, tx }) => {
               <div className="flex justify-between items-center">
                 <span className="text-gray-500">Sender Number</span>
                 <div className="flex items-center">
-                  <span className="font-mono text-xs text-gray-800 dark:text-white">{tx.sender_number || 'N/A'}</span>
+                  <span className="font-mono text-gray-800 dark:text-white">{tx.sender_number || 'N/A'}</span>
                   <CopyBtn text={tx.sender_number || ''} field="sender" />
-                </div>
-              </div>
-              <div className="flex justify-between items-center">
-                <span className="text-gray-500">Agent TrxID</span>
-                <div className="flex items-center">
-                  <span className="font-mono text-xs text-gray-800 dark:text-white">{tx.reference || 'N/A'}</span>
-                  <CopyBtn text={tx.reference || ''} field="ref" />
                 </div>
               </div>
             </>
@@ -90,19 +100,21 @@ const TransactionDetailsModal = ({ isOpen, onClose, tx }) => {
             <>
               <div className="flex justify-between items-center">
                 <span className="text-gray-500">Game</span>
-                <span className="font-bold text-gray-800 dark:text-white">{tx.game_name}</span>
+                <span className="font-bold text-gray-800 dark:text-white">{tx.game_name || 'N/A'}</span>
               </div>
-              <div className="flex justify-between items-center">
-                <span className="text-gray-500">Package</span>
-                <span className="font-bold text-gray-800 dark:text-white">{tx.reference || 'N/A'}</span>
-              </div>
+              {tx.reference && !isUUID && (
+                <div className="flex justify-between items-center">
+                  <span className="text-gray-500">Package</span>
+                  <span className="font-bold text-gray-800 dark:text-white">{tx.reference}</span>
+                </div>
+              )}
             </>
           )}
 
           {(tx.type === 'transfer_in' || tx.type === 'transfer_out') && (
             <div className="flex justify-between items-center">
               <span className="text-gray-500">{tx.type === 'transfer_in' ? 'Received From' : 'Sent To'}</span>
-              <span className="font-bold text-gray-800 dark:text-white">{tx.reference || 'N/A'}</span>
+              <span className="font-bold text-gray-800 dark:text-white truncate max-w-[150px]">{tx.reference || 'User'}</span>
             </div>
           )}
 
@@ -115,7 +127,7 @@ const TransactionDetailsModal = ({ isOpen, onClose, tx }) => {
               <div className="flex justify-between items-center">
                 <span className="text-gray-500">Account Number</span>
                 <div className="flex items-center">
-                  <span className="font-mono text-xs text-gray-800 dark:text-white">{tx.reference || 'N/A'}</span>
+                  <span className="font-mono text-gray-800 dark:text-white">{tx.reference || 'N/A'}</span>
                   <CopyBtn text={tx.reference || ''} field="acc" />
                 </div>
               </div>
@@ -124,12 +136,12 @@ const TransactionDetailsModal = ({ isOpen, onClose, tx }) => {
 
           <div className="flex justify-between items-center pt-2 border-t border-gray-200 dark:border-gray-700">
             <span className="text-gray-500">Date & Time</span>
-            <span className="text-xs text-gray-800 dark:text-white">{formatDateTime(tx.created_at)}</span>
+            <span className="text-gray-800 dark:text-white">{formatDateTime(tx.created_at)}</span>
           </div>
         </div>
 
-        <button onClick={onClose} className="w-full py-3 bg-gray-200 dark:bg-gray-700 text-gray-800 dark:text-white font-bold rounded-xl mt-2 hover:bg-gray-300 transition">
-          Close Details
+        <button onClick={onClose} className="w-full py-2.5 bg-gray-200 dark:bg-gray-700 text-gray-800 dark:text-white font-bold rounded-xl hover:bg-gray-300 transition">
+          Close
         </button>
       </div>
     </Modal>

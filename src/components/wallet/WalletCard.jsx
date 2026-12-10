@@ -14,18 +14,30 @@ const WalletCard = ({ balance = 0, onRecharge, onWithdraw, transactions = [], or
   const [transferOpen, setTransferOpen] = useState(false);
   const [uniqueId, setUniqueId] = useState('');
   const [copied, setCopied] = useState(false);
+  const [stats, setStats] = useState({ weekly_deposit: 0, weekly_orders: 0, weekly_spent: 0 });
+  const [statsLoading, setStatsLoading] = useState(true);
   
   const userName = user?.user_metadata?.full_name || user?.email?.split('@')[0] || 'Player';
   
   // ইউনিক আইডি ফেচ করা
   useEffect(() => {
-    const fetchId = async () => {
+    const fetchData = async () => {
       if (!user?.id) return;
-      const { data } = await supabase.from('profiles').select('unique_id').eq('id', user.id).single();
-      if (data?.unique_id) setUniqueId(data.unique_id);
+      
+      // Fetch Unique ID
+      const { data: profile } = await supabase.from('profiles').select('unique_id').eq('id', user.id).single();
+      if (profile?.unique_id) setUniqueId(profile.unique_id);
+
+      // Fetch Weekly Stats (Account section এর মত)
+      setStatsLoading(true);
+      const { data: statsData, error } = await supabase.rpc('get_weekly_stats', { p_user_id: user.id });
+      if (!error && statsData && statsData.length > 0) {
+        setStats(statsData[0]);
+      }
+      setStatsLoading(false);
     };
-    fetchId();
-  }, [user]);
+    fetchData();
+  }, [user, transactions, orders]); // transactions বা orders চেঞ্জ হলে আপডেট হবে
 
   const handleCopyId = () => {
     doCopy(uniqueId);
@@ -33,24 +45,6 @@ const WalletCard = ({ balance = 0, onRecharge, onWithdraw, transactions = [], or
     setTimeout(() => setCopied(false), 2000);
   };
 
-  const stats = React.useMemo(() => {
-    if (!transactions || !Array.isArray(transactions)) return { weeklyDeposit: 0, weeklySpent: 0, weeklyOrders: 0 };
-    const sevenDaysAgo = new Date(); sevenDaysAgo.setDate(sevenDaysAgo.getDate() - 7);
-
-    let weeklyDeposit = 0;
-    let weeklySpent = 0;
-    let weeklyOrders = 0;
-
-    transactions.forEach(tx => {
-      const txDate = new Date(tx.created_at);
-      if (txDate >= sevenDaysAgo) {
-        if (tx.type === 'deposit' && tx.status === 'completed') weeklyDeposit += Number(tx.amount);
-        if (tx.type === 'purchase' && tx.status === 'completed') { weeklySpent += Math.abs(Number(tx.amount)); weeklyOrders++; }
-        if (tx.type === 'transfer_out' && tx.status === 'completed') weeklySpent += Math.abs(Number(tx.amount));
-      }
-    });
-    return { weeklyDeposit, weeklySpent, weeklyOrders };
-  }, [transactions]);
 
   return (
     <div className="space-y-4">
@@ -101,7 +95,7 @@ const WalletCard = ({ balance = 0, onRecharge, onWithdraw, transactions = [], or
             <div className="w-8 h-8 rounded-lg bg-green-100 dark:bg-green-900/30 flex items-center justify-center mb-2">
               <ArrowDownLeft className="w-4 h-4 text-green-600" />
             </div>
-            <p className="text-sm sm:text-lg font-black text-gray-800 dark:text-white leading-none mb-1">{formatBDT(stats.weeklyDeposit)}</p>
+            <p className="text-sm sm:text-lg font-black text-gray-800 dark:text-white leading-none mb-1">{statsLoading ? '...' : formatBDT(stats.weekly_deposit)}</p>
             <p className="text-[9px] sm:text-[10px] font-medium text-gray-500">7D Recharge</p>
           </Card>
         </Link>
@@ -110,7 +104,7 @@ const WalletCard = ({ balance = 0, onRecharge, onWithdraw, transactions = [], or
             <div className="w-8 h-8 rounded-lg bg-blue-100 dark:bg-blue-900/30 flex items-center justify-center mb-2">
               <ArrowUpRight className="w-4 h-4 text-blue-600" />
             </div>
-            <p className="text-sm sm:text-lg font-black text-gray-800 dark:text-white leading-none mb-1">{stats.weeklyOrders}</p>
+            <p className="text-sm sm:text-lg font-black text-gray-800 dark:text-white leading-none mb-1">{statsLoading ? '...' : stats.weekly_orders}</p>
             <p className="text-[9px] sm:text-[10px] font-medium text-gray-500">7D Orders</p>
           </Card>
         </Link>
@@ -119,7 +113,7 @@ const WalletCard = ({ balance = 0, onRecharge, onWithdraw, transactions = [], or
             <div className="w-8 h-8 rounded-lg bg-purple-100 dark:bg-purple-900/30 flex items-center justify-center mb-2">
               <ArrowUpRight className="w-4 h-4 text-purple-600" />
             </div>
-            <p className="text-sm sm:text-lg font-black text-gray-800 dark:text-white leading-none mb-1">{formatBDT(stats.weeklySpent)}</p>
+            <p className="text-sm sm:text-lg font-black text-gray-800 dark:text-white leading-none mb-1">{statsLoading ? '...' : formatBDT(stats.weekly_spent)}</p>
             <p className="text-[9px] sm:text-[10px] font-medium text-gray-500">7D Spent</p>
           </Card>
         </Link>
