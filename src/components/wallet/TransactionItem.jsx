@@ -9,32 +9,43 @@ const TransactionItem = ({ transaction }) => {
   
   let title = '';
   let subtitle = '';
-  const isUUID = transaction.reference?.length > 20 && transaction.reference.includes('-');
+  let avatarUrl = '/icon-192.png'; // ডিফল্ট
 
-  if (transaction.type === 'deposit') {
-    title = language === 'bn' ? 'ক্যাশ ইন' : 'Cash In';
-    subtitle = transaction.method?.toUpperCase();
-  } else if (transaction.type === 'withdrawal') {
-    title = language === 'bn' ? 'উইথড্র' : 'Withdraw';
-    subtitle = transaction.method?.toUpperCase();
-  } else if (transaction.type === 'purchase') {
-    title = language === 'bn' ? 'টপ-আপ' : 'Top-up';
-    subtitle = transaction.game_name || (language === 'bn' ? 'গেম' : 'Game');
-  } else if (transaction.type === 'transfer_in') {
-    title = language === 'bn' ? 'টাকা গ্রহণ' : 'Transfer Received';
-    subtitle = transaction.reference && !isUUID ? `From: ${transaction.reference}` : '';
-  } else if (transaction.type === 'transfer_out') {
-    title = language === 'bn' ? 'টাকা প্রেরণ' : 'Transfer Sent';
-    subtitle = transaction.reference && !isUUID ? `To: ${transaction.reference}` : '';
-  } else {
-    title = transaction.reference || 'Transaction';
+  // ট্রান্সফার হলে JSON পার্স করা
+  if (transaction.type === 'transfer_in' || transaction.type === 'transfer_out') {
+    let parsedRef = null;
+    try { parsedRef = JSON.parse(transaction.reference); } catch (e) {}
+    
+    title = transaction.type === 'transfer_in' ? (language === 'bn' ? 'টাকা গ্রহণ' : 'Transfer Received') : (language === 'bn' ? 'টাকা প্রেরণ' : 'Transfer Sent');
+    
+    if (parsedRef && parsedRef.name) {
+      subtitle = parsedRef.name;
+      if (parsedRef.avatar) avatarUrl = parsedRef.avatar;
+    } else {
+      subtitle = transaction.reference || 'User';
+    }
+  } 
+  // অন্যান্য ট্রানজেকশন
+  else {
+    if (transaction.type === 'deposit') {
+      title = language === 'bn' ? 'ক্যাশ ইন' : 'Cash In';
+      subtitle = transaction.method?.toUpperCase();
+    } else if (transaction.type === 'withdrawal') {
+      title = language === 'bn' ? 'উইথড্র' : 'Withdraw';
+      subtitle = transaction.method?.toUpperCase();
+    } else if (transaction.type === 'purchase') {
+      title = language === 'bn' ? 'টপ-আপ' : 'Top-up';
+      subtitle = transaction.game_name || '';
+      // যদি গেমের নাম "Game" বা খালি থাকে, তবে এই ট্রানজেকশনটি রেন্ডার করা হবে না
+      if (!subtitle || subtitle === 'Game') return null;
+    }
   }
 
   return (
     <div className="flex items-center justify-between py-3 border-b border-gray-100 dark:border-gray-700 last:border-0">
       <div className="flex items-center gap-3">
-        <div className="w-10 h-10 rounded-xl bg-gray-50 dark:bg-gray-700 border border-gray-100 dark:border-gray-600 flex items-center justify-center flex-shrink-0">
-          <img src="/icon-192.png" alt="Logo" className="w-6 h-6 rounded-md object-cover" />
+        <div className="w-10 h-10 rounded-full bg-gray-50 dark:bg-gray-700 border border-gray-100 dark:border-gray-600 flex items-center justify-center flex-shrink-0 overflow-hidden">
+          <img src={avatarUrl} alt="Avatar" className="w-full h-full object-cover" />
         </div>
         <div>
           <p className="text-sm font-bold text-gray-800 dark:text-white line-clamp-1">{title}</p>

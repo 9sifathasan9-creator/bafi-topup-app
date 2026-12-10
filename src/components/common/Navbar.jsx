@@ -64,11 +64,6 @@ const Navbar = () => {
             )}
             
             {isAuthenticated && isAdmin && (
-              <Link to={ROUTES.ADMIN_DASHBOARD} className="p-2 bg-orange-500/10 text-orange-500 rounded-lg hover:bg-orange-500/20 transition" title="Admin Panel">
-                <Shield className="w-5 h-5" />
-              </Link>
-            )}
-            {isAuthenticated && isAdmin && (
               <Link to={ROUTES.ADMIN_DASHBOARD} className="md:hidden p-1.5 text-orange-500 bg-orange-500/10 rounded-lg" title="Admin Panel">
                 <Shield className="w-4 h-4" />
               </Link>
