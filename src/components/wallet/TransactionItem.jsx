@@ -9,8 +9,6 @@ const TransactionItem = ({ transaction }) => {
   
   let title = '';
   let subtitle = '';
-
-  // UUID চেক (পুরনো ডাটার জন্য)
   const isUUID = transaction.reference?.length > 20 && transaction.reference.includes('-');
 
   if (transaction.type === 'deposit') {
@@ -20,16 +18,14 @@ const TransactionItem = ({ transaction }) => {
     title = language === 'bn' ? 'উইথড্র' : 'Withdraw';
     subtitle = transaction.method?.toUpperCase();
   } else if (transaction.type === 'purchase') {
-    title = transaction.game_name || (language === 'bn' ? 'টপ-আপ' : 'Top-up');
-    if (transaction.reference && !isUUID) {
-      subtitle = transaction.reference; // প্যাকেজের নাম
-    }
+    title = language === 'bn' ? 'টপ-আপ' : 'Top-up';
+    subtitle = transaction.game_name || (language === 'bn' ? 'গেম' : 'Game');
   } else if (transaction.type === 'transfer_in') {
     title = language === 'bn' ? 'টাকা গ্রহণ' : 'Transfer Received';
-    subtitle = transaction.reference ? `From: ${transaction.reference}` : '';
+    subtitle = transaction.reference && !isUUID ? `From: ${transaction.reference}` : '';
   } else if (transaction.type === 'transfer_out') {
     title = language === 'bn' ? 'টাকা প্রেরণ' : 'Transfer Sent';
-    subtitle = transaction.reference ? `To: ${transaction.reference}` : '';
+    subtitle = transaction.reference && !isUUID ? `To: ${transaction.reference}` : '';
   } else {
     title = transaction.reference || 'Transaction';
   }
