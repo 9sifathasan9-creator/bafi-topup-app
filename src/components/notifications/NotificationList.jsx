@@ -12,7 +12,7 @@ const NotificationList = ({ isOpen, onClose }) => {
   const [selectedIds, setSelectedIds] = useState([]);
   const [currentIndex, setCurrentIndex] = useState(null);
   
-  // ব্যাক বাটনের জন্য ref (যাতে বারবার রি-রেন্ডার না হয়)
+  // রেফারেন্স ব্যবহার করে ব্যাক বাটনের হিস্টোরি ট্র্যাকিং
   const currentIndexRef = useRef(currentIndex);
   const onCloseRef = useRef(onClose);
   const longPressTimer = useRef(null);
@@ -20,19 +20,18 @@ const NotificationList = ({ isOpen, onClose }) => {
   useEffect(() => { currentIndexRef.current = currentIndex; }, [currentIndex]);
   useEffect(() => { onCloseRef.current = onClose; }, [onClose]);
 
-  // মোবাইলের ব্যাক বাটন হ্যান্ডেল
+  // মোবাইল হার্ডওয়্যার ব্যাক বাটন হ্যান্ডেল
   useEffect(() => {
     if (!isOpen) return;
     
-    // মডাল ওপেন হলে একবার হিস্টোরিতে স্টেট পুশ করব
-    window.history.pushState({ modal: 'notif' }, '');
+    // মডাল ওপেন হলে হিস্টোরিতে একটি ডামি স্টেট পুশ করি
+    window.history.pushState({ notifModal: true }, '');
     
     const handlePopState = () => {
       if (currentIndexRef.current !== null) {
-        // ডিটেইলস ভিউতে থাকলে লিস্টে ফিরবে
+        // ডিটেইলস ভিউতে থাকলে লিস্টে ফিরবে এবং আবার স্টেট পুশ করবে
         setCurrentIndex(null);
-        // আবার পুশ করব যাতে পরেরবার ব্যাক করলে মডাল বন্ধ হয়
-        window.history.pushState({ modal: 'notif' }, '');
+        window.history.pushState({ notifModal: true }, '');
       } else {
         // লিস্ট ভিউতে থাকলে মডাল বন্ধ হবে
         onCloseRef.current();
@@ -83,8 +82,9 @@ const NotificationList = ({ isOpen, onClose }) => {
     if (!notif.is_read) await markAsRead(notif.id);
   };
 
-  const handleUiBack = () => {
-    window.history.back();
+  // UI থেকে লিস্ট ভিউ বন্ধ করার ফাংশন
+  const handleListClose = () => {
+    window.history.back(); // এটি popstate ট্রিগার করবে এবং মডাল বন্ধ হবে
   };
 
   // ================== ডিটেইলস ভিউ ==================
@@ -93,7 +93,8 @@ const NotificationList = ({ isOpen, onClose }) => {
     return (
       <div className="fixed inset-0 z-[99999] bg-[#f3f4f6] dark:bg-gray-900 flex flex-col animate-slide-left">
         <div className="flex items-center justify-between px-4 py-3 bg-white dark:bg-gray-800 border-b border-gray-200 dark:border-gray-700 flex-shrink-0 shadow-sm">
-          <button onClick={handleUiBack} className="p-1.5 bg-gray-100 dark:bg-gray-700 rounded-full shadow-sm">
+          {/* ডিটেইলস ভিউ থেকে ফিরে যাওয়ার বাটন (এটি সরাসরি স্টেট চেঞ্জ করবে) */}
+          <button onClick={() => setCurrentIndex(null)} className="p-1.5 bg-gray-100 dark:bg-gray-700 rounded-full shadow-sm">
             <ChevronLeft className="w-6 h-6 text-gray-700 dark:text-gray-300" />
           </button>
           <div className="flex items-center gap-2">
@@ -146,14 +147,14 @@ const NotificationList = ({ isOpen, onClose }) => {
     <div className="fixed inset-0 z-[99999] bg-[#f3f4f6] dark:bg-gray-900 flex flex-col animate-slide-up">
       <div className="flex items-center justify-between px-4 py-3 bg-white dark:bg-gray-800 border-b border-gray-200 dark:border-gray-700 flex-shrink-0 shadow-sm">
         <div className="flex items-center gap-3">
-          <button onClick={handleUiBack} className="p-1.5 bg-gray-100 dark:bg-gray-700 rounded-full hover:bg-gray-200 transition"><ChevronLeft className="w-6 h-6 text-gray-700 dark:text-gray-300" /></button>
+          {/* লিস্ট ভিউ থেকে বের হওয়ার বাটন (এটি হিস্টোরি ব্যাক করবে) */}
+          <button onClick={handleListClose} className="p-1.5 bg-gray-100 dark:bg-gray-700 rounded-full hover:bg-gray-200 transition"><ChevronLeft className="w-6 h-6 text-gray-700 dark:text-gray-300" /></button>
           <h1 className="text-xl font-bold text-gray-800 dark:text-white">{isSelecting ? `${selectedIds.length} Selected` : 'Inbox'}</h1>
         </div>
         
         {isSelecting ? (
           <div className="flex items-center gap-2">
             <button onClick={handleDeleteSelected} className="p-2 text-red-600 bg-red-50 dark:bg-red-900/30 rounded-lg flex items-center gap-1"><Trash2 className="w-5 h-5" /><span className="text-sm font-bold hidden sm:block">Delete</span></button>
-            {/* এখানেই X আইকনটি ব্যবহার করা হয়েছে */}
             <button onClick={() => { setIsSelecting(false); setSelectedIds([]); }} className="p-2 text-gray-500 bg-gray-100 dark:bg-gray-700 rounded-lg"><X className="w-5 h-5" /></button>
           </div>
         ) : (
