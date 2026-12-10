@@ -7,16 +7,10 @@ import Modal from '../ui/Modal';
 const TransactionDetailsModal = ({ isOpen, onClose, tx }) => {
   const [copied, setCopied] = React.useState('');
 
-  // মোবাইল ব্যাক বাটন হ্যান্ডেল
   useEffect(() => {
     if (!isOpen) return;
-    
     window.history.pushState({ trxModal: true }, '');
-    
-    const handlePopState = () => {
-      onClose();
-    };
-    
+    const handlePopState = () => { onClose(); };
     window.addEventListener('popstate', handlePopState);
     return () => window.removeEventListener('popstate', handlePopState);
   }, [isOpen, onClose]);
@@ -37,35 +31,31 @@ const TransactionDetailsModal = ({ isOpen, onClose, tx }) => {
 
   const isSuccess = tx.status === 'completed';
   const isPending = tx.status === 'pending';
-  const isFailed = tx.status === 'failed' || tx.status === 'cancelled';
   
   const StatusIcon = isSuccess ? CheckCircle : isPending ? Clock : XCircle;
   const statusColor = isSuccess ? 'text-green-500' : isPending ? 'text-yellow-500' : 'text-red-500';
   const statusBg = isSuccess ? 'bg-green-50 dark:bg-green-900/20' : isPending ? 'bg-yellow-50 dark:bg-yellow-900/20' : 'bg-red-50 dark:bg-red-900/20';
 
   let title = 'Transaction';
-  if (tx.type === 'deposit') title = 'Cash In (Deposit)';
+  if (tx.type === 'deposit') title = 'Cash In';
   if (tx.type === 'withdrawal') title = 'Withdrawal';
-  if (tx.type === 'purchase') title = `Top-up: ${tx.game_name || 'Game'}`;
+  if (tx.type === 'purchase') title = tx.game_name || 'Top-up';
   if (tx.type === 'transfer_in') title = 'Transfer Received';
   if (tx.type === 'transfer_out') title = 'Transfer Sent';
 
-  // UUID চেক (যদি পুরনো ডাটা থাকে)
   const isUUID = tx.reference?.length > 20 && tx.reference.includes('-');
 
   return (
     <Modal isOpen={isOpen} onClose={onClose} title="Transaction Details" size="sm">
       <div className="space-y-4">
         
-        {/* হেডার (স্ট্যাটাস ও এমাউন্ট) */}
         <div className={`p-5 rounded-2xl text-center ${statusBg}`}>
           <StatusIcon className={`w-10 h-10 mx-auto mb-2 ${statusColor}`} />
           <h2 className={`text-2xl font-black ${statusColor} mb-1`}>{formatBDT(tx.amount)}</h2>
           <p className="text-xs font-bold text-gray-700 dark:text-gray-300 capitalize">{tx.status}</p>
         </div>
 
-        {/* বিস্তারিত তথ্য */}
-        <div className="bg-gray-50 dark:bg-gray-800/50 rounded-xl p-4 border border-gray-100 dark:border-gray-700 space-y-2 text-xs">
+        <div className="bg-gray-50 dark:bg-gray-800/50 rounded-xl p-4 border border-gray-100 dark:border-gray-700 space-y-3 text-xs">
           
           <div className="flex justify-between items-center pb-2 border-b border-gray-200 dark:border-gray-700">
             <span className="text-gray-500">Type</span>
@@ -93,6 +83,13 @@ const TransactionDetailsModal = ({ isOpen, onClose, tx }) => {
                   <CopyBtn text={tx.sender_number || ''} field="sender" />
                 </div>
               </div>
+              <div className="flex justify-between items-center">
+                <span className="text-gray-500">TrxID</span>
+                <div className="flex items-center">
+                  <span className="font-mono text-gray-800 dark:text-white">{tx.reference || 'N/A'}</span>
+                  <CopyBtn text={tx.reference || ''} field="ref" />
+                </div>
+              </div>
             </>
           )}
 
@@ -100,7 +97,7 @@ const TransactionDetailsModal = ({ isOpen, onClose, tx }) => {
             <>
               <div className="flex justify-between items-center">
                 <span className="text-gray-500">Game</span>
-                <span className="font-bold text-gray-800 dark:text-white">{tx.game_name || 'N/A'}</span>
+                <span className="font-bold text-gray-800 dark:text-white">{tx.game_name || 'Unknown Game'}</span>
               </div>
               {tx.reference && !isUUID && (
                 <div className="flex justify-between items-center">
@@ -141,7 +138,7 @@ const TransactionDetailsModal = ({ isOpen, onClose, tx }) => {
         </div>
 
         <button onClick={onClose} className="w-full py-2.5 bg-gray-200 dark:bg-gray-700 text-gray-800 dark:text-white font-bold rounded-xl hover:bg-gray-300 transition">
-          Close
+          Close Details
         </button>
       </div>
     </Modal>

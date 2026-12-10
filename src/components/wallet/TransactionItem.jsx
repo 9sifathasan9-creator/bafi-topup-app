@@ -10,6 +10,9 @@ const TransactionItem = ({ transaction }) => {
   let title = '';
   let subtitle = '';
 
+  // UUID চেক (পুরনো ডাটার জন্য)
+  const isUUID = transaction.reference?.length > 20 && transaction.reference.includes('-');
+
   if (transaction.type === 'deposit') {
     title = language === 'bn' ? 'ক্যাশ ইন' : 'Cash In';
     subtitle = transaction.method?.toUpperCase();
@@ -18,9 +21,9 @@ const TransactionItem = ({ transaction }) => {
     subtitle = transaction.method?.toUpperCase();
   } else if (transaction.type === 'purchase') {
     title = transaction.game_name || (language === 'bn' ? 'টপ-আপ' : 'Top-up');
-    // যদি reference একটি UUID হয়, তবে সেটা দেখাব না
-    const isUUID = transaction.reference?.length > 20 && transaction.reference.includes('-');
-    subtitle = transaction.reference && !isUUID ? transaction.reference : '';
+    if (transaction.reference && !isUUID) {
+      subtitle = transaction.reference; // প্যাকেজের নাম
+    }
   } else if (transaction.type === 'transfer_in') {
     title = language === 'bn' ? 'টাকা গ্রহণ' : 'Transfer Received';
     subtitle = transaction.reference ? `From: ${transaction.reference}` : '';
@@ -39,7 +42,7 @@ const TransactionItem = ({ transaction }) => {
         </div>
         <div>
           <p className="text-sm font-bold text-gray-800 dark:text-white line-clamp-1">{title}</p>
-          {subtitle && <p className="text-[10px] text-purple-600 dark:text-purple-400 font-medium truncate max-w-[150px]">{subtitle}</p>}
+          {subtitle && <p className="text-[11px] text-purple-600 dark:text-purple-400 font-medium truncate max-w-[150px]">{subtitle}</p>}
           <p className="text-[10px] text-gray-500 dark:text-gray-400 mt-0.5">{formatDateTime(transaction.created_at)}</p>
         </div>
       </div>

@@ -37,7 +37,7 @@ const WalletCard = ({ balance = 0, onRecharge, onWithdraw, transactions = [], or
       setStatsLoading(false);
     };
     fetchData();
-  }, [user, transactions, orders]); // transactions বা orders চেঞ্জ হলে আপডেট হবে
+  }, [user]); // শুধুমাত্র ইউজার চেঞ্জ হলে আপডেট হবে
 
   const handleCopyId = () => {
     doCopy(uniqueId);
