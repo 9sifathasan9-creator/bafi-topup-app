@@ -31,7 +31,13 @@ const TransactionDetailsModal = ({ isOpen, onClose, tx, mode = 'details' }) => {
     if (tx.type === 'transfer_in') title = 'Transfer Received';
     if (tx.type === 'transfer_out') title = 'Transfer Sent';
 
-    const text = `BAFI Topup Receipt\nID: TRX-${tx.id?.slice(0, 8).toUpperCase()}\nType: ${title}\nAmount: ৳${tx.amount}\nDate: ${formatDateTime(tx.created_at)}\nStatus: ${tx.status}`;
+    const text = `🧾 *BAFI TOPUP RECEIPT* 🧾\n\n` +
+                 `🆔 Transaction ID: TRX-${tx.id?.slice(0, 8).toUpperCase()}\n` +
+                 `📌 Type: ${title}\n` +
+                 `💰 Amount: ৳${tx.amount}\n` +
+                 `📅 Date: ${formatDateTime(tx.created_at)}\n` +
+                 `✅ Status: ${tx.status.toUpperCase()}\n\n` +
+                 `Thank you for using BAFI Topup!`;
     if (navigator.share) {
       try { await navigator.share({ title: 'BAFI Topup Receipt', text }); } catch (e) {}
     } else {

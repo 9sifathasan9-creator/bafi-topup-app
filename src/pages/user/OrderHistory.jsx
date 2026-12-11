@@ -58,20 +58,20 @@ const OrderHistory = () => {
   const handleBuyAgain = async (tx) => {
     setBuyingAgain(true);
     try {
-      if (!tx.package_id || !tx.game_id) {
-        throw new Error('Package details not found. Please browse manually.');
+      if (!tx.package_id) {
+        // পুরনো ট্রানজেকশন: প্যাকেজ আইডি নেই, তাই সরাসরি গেমস পেজে পাঠাবো
+        navigate(ROUTES.GAMES);
+        return;
       }
 
-      // ডাটাবেস থেকে প্যাকেজের সম্পূর্ণ তথ্য বের করা
       const { data: pkgData, error } = await supabase.from('game_packages').select('*').eq('id', tx.package_id).single();
+      if (error || !pkgData) {
+        navigate(ROUTES.GAMES);
+        return;
+      }
       
-      if (error || !pkgData) throw new Error('Package no longer exists.');
-      
-      // রিজিওন বের করা (tx.reference বা প্যাকেজ থেকে)
-      let region = 'Global';
-      if (pkgData.region) region = pkgData.region;
+      let region = pkgData.region || 'Global';
 
-      // সরাসরি চেকআউটে পাঠানো
       navigate(ROUTES.CHECKOUT, { 
         state: { 
           gameId: tx.game_id, 
@@ -81,7 +81,8 @@ const OrderHistory = () => {
       });
 
     } catch (err) {
-      notifyError(err.message);
+      notifyError('Could not load package. Please try manually.');
+      navigate(ROUTES.GAMES);
     } finally {
       setBuyingAgain(false);
     }
@@ -120,12 +121,13 @@ const OrderHistory = () => {
         ) : (
           <div className="bg-white dark:bg-gray-800 rounded-2xl p-4 shadow-sm border border-gray-100 dark:border-gray-700">
             {displayedTx.map((tx) => (
-              <div key={tx.id} className="mb-2 pb-2 border-b border-gray-100 dark:border-gray-700 last:border-0">
+              <div key={tx.id} className="border-b border-gray-100 dark:border-gray-700 last:border-0 pb-4 mb-4 last:pb-0 last:mb-0">
+                
                 {/* Transaction Info */}
                 <TransactionItem transaction={tx} />
                 
-                {/* Action Buttons */}
-                <div className="flex gap-2 px-1 pt-3 pb-1">
+                {/* Action Buttons: শুধুমাত্র নিচে একবার দেখাবে */}
+                <div className="flex gap-2 px-1 pt-3">
                   <button onClick={() => setSelectedTx(tx)} className="flex-1 py-2 bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-300 rounded-lg text-xs font-bold flex items-center justify-center gap-1 hover:bg-gray-200 dark:hover:bg-gray-600 transition">
                     <FileText className="w-3.5 h-3.5" /> Receipt
                   </button>
@@ -135,6 +137,7 @@ const OrderHistory = () => {
                     </button>
                   )}
                 </div>
+                
               </div>
             ))}
             
