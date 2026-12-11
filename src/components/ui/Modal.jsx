@@ -1,8 +1,8 @@
 import React, { useEffect } from 'react';
+import { createPortal } from 'react-dom';
 import { X } from 'lucide-react';
 
 const Modal = ({ isOpen, onClose, title, children, size = 'md', showCloseButton = true, className = '' }) => {
-  // স্ক্রল লক
   useEffect(() => {
     if (isOpen) {
       document.body.style.overflow = 'hidden';
@@ -16,17 +16,29 @@ const Modal = ({ isOpen, onClose, title, children, size = 'md', showCloseButton 
     sm: 'max-w-sm', md: 'max-w-md', lg: 'max-w-2xl', xl: 'max-w-4xl', full: 'max-w-7xl',
   };
 
-  return (
-    <div className="fixed inset-0 z-[9999] flex items-center justify-center p-4 sm:p-6 overflow-hidden">
+  // React Portal ব্যবহার করে সরাসরি body তে রেন্ডার করা হচ্ছে
+  return createPortal(
+    // ইনলাইন স্টাইল দিয়ে মডালকে স্ক্রিনের একদম মাঝখানে ফিক্স করা হলো
+    <div 
+      style={{ 
+        position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, 
+        zIndex: 99999, display: 'flex', alignItems: 'center', justifyContent: 'center', 
+        padding: '1rem' 
+      }}
+    >
       
-      {/* ব্যাকগ্রাউন্ড ওভারলে (কালো অংশ) */}
+      {/* ব্যাকগ্রাউন্ড ওভারলে */}
       <div 
-        className="absolute inset-0 bg-black/70 backdrop-blur-sm animate-fade-in" 
+        style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: 'rgba(0,0,0,0.7)' }}
+        className="backdrop-blur-sm animate-fade-in" 
         onClick={onClose}
       />
 
-      {/* মডাল বক্স (এটি এখন স্ক্রিনের একদম মাঝখানে থাকবে) */}
-      <div className={`relative w-full ${sizeClasses[size]} bg-white dark:bg-gray-800 rounded-2xl shadow-2xl border border-gray-200 dark:border-gray-700 flex flex-col max-h-[90vh] animate-scale-in z-10 ${className}`}>
+      {/* মডাল বক্স */}
+      <div 
+        style={{ position: 'relative', zIndex: 10, width: '100%', display: 'flex', flexDirection: 'column', maxHeight: '90vh' }}
+        className={`${sizeClasses[size]} bg-white dark:bg-gray-800 rounded-2xl shadow-2xl border border-gray-200 dark:border-gray-700 animate-scale-in ${className}`}
+      >
         
         {/* হেডার */}
         {(title || showCloseButton) && (
@@ -41,13 +53,14 @@ const Modal = ({ isOpen, onClose, title, children, size = 'md', showCloseButton 
           </div>
         )}
 
-        {/* বডি (স্ক্রলযোগ্য) */}
-        <div className="p-5 overflow-y-auto flex-1 custom-scrollbar">
+        {/* বডি */}
+        <div className="p-5 overflow-y-auto flex-1">
           {children}
         </div>
         
       </div>
-    </div>
+    </div>,
+    document.body
   );
 };
 export default Modal;
