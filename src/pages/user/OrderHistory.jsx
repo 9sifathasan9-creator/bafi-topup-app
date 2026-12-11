@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { ArrowLeft, Search, Filter, Package, FileText, RotateCw } from 'lucide-react';
 import { useLanguage } from '../../context/LanguageContext';
@@ -22,6 +22,19 @@ const OrderHistory = () => {
   const [visibleCount, setVisibleCount] = useState(10);
   const [selectedTx, setSelectedTx] = useState(null);
   const [buyingAgain, setBuyingAgain] = useState(false);
+  
+  const [purchases, setPurchases] = useState([]);
+
+  // purchase_history থেকে ডাটা আনা
+  useEffect(() => {
+    const fetchPurchases = async () => {
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!user) return;
+      const { data } = await supabase.from('purchase_history').select('*').eq('user_id', user.id);
+      if (data) setPurchases(data);
+    };
+    fetchPurchases();
+  }, []);
 
   const filters = [
     { id: 'all', label: t('all') || 'All' },
@@ -58,14 +71,22 @@ const OrderHistory = () => {
   const handleBuyAgain = async (tx) => {
     setBuyingAgain(true);
     try {
-      if (!tx.package_id) {
-        // পুরনো ট্রানজেকশন: প্যাকেজ আইডি নেই, তাই সরাসরি গেমস পেজে পাঠাবো
+      // ১. purchase_history থেকে ট্রানজেকশনের আইডি দিয়ে প্যাকেজ খোঁজা
+      let pkgId = tx.package_id;
+      if (!pkgId) {
+        const purchase = purchases.find(p => p.transaction_id === tx.id);
+        if (purchase) pkgId = purchase.package_id;
+      }
+
+      if (!pkgId) {
+        notifyError('Package details not found. Please browse manually.');
         navigate(ROUTES.GAMES);
         return;
       }
 
-      const { data: pkgData, error } = await supabase.from('game_packages').select('*').eq('id', tx.package_id).single();
+      const { data: pkgData, error } = await supabase.from('game_packages').select('*').eq('id', pkgId).single();
       if (error || !pkgData) {
+        notifyError('Package no longer exists.');
         navigate(ROUTES.GAMES);
         return;
       }
@@ -126,7 +147,7 @@ const OrderHistory = () => {
                 {/* Transaction Info */}
                 <TransactionItem transaction={tx} />
                 
-                {/* Action Buttons: শুধুমাত্র নিচে একবার দেখাবে */}
+                {/* Action Buttons: শুধুমাত্র নিচে একবার */}
                 <div className="flex gap-2 px-1 pt-3">
                   <button onClick={() => setSelectedTx(tx)} className="flex-1 py-2 bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-300 rounded-lg text-xs font-bold flex items-center justify-center gap-1 hover:bg-gray-200 dark:hover:bg-gray-600 transition">
                     <FileText className="w-3.5 h-3.5" /> Receipt
