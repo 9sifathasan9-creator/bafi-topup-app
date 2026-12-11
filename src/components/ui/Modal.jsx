@@ -2,6 +2,7 @@ import React, { useEffect } from 'react';
 import { X } from 'lucide-react';
 
 const Modal = ({ isOpen, onClose, title, children, size = 'md', showCloseButton = true, className = '' }) => {
+  // স্ক্রল লক
   useEffect(() => {
     if (isOpen) {
       document.body.style.overflow = 'hidden';
@@ -16,8 +17,18 @@ const Modal = ({ isOpen, onClose, title, children, size = 'md', showCloseButton 
   };
 
   return (
-    <div className="fixed inset-0 z-[9999] flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-fade-in" onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}>
-      <div className={`relative w-full ${sizeClasses[size]} bg-white dark:bg-gray-800 rounded-2xl shadow-2xl border border-gray-200 dark:border-gray-700 max-h-[90vh] flex flex-col animate-slide-up ${className}`}>
+    <div className="fixed inset-0 z-[9999] flex items-center justify-center p-4 sm:p-6 overflow-hidden">
+      
+      {/* ব্যাকগ্রাউন্ড ওভারলে (কালো অংশ) */}
+      <div 
+        className="absolute inset-0 bg-black/70 backdrop-blur-sm animate-fade-in" 
+        onClick={onClose}
+      />
+
+      {/* মডাল বক্স (এটি এখন স্ক্রিনের একদম মাঝখানে থাকবে) */}
+      <div className={`relative w-full ${sizeClasses[size]} bg-white dark:bg-gray-800 rounded-2xl shadow-2xl border border-gray-200 dark:border-gray-700 flex flex-col max-h-[90vh] animate-scale-in z-10 ${className}`}>
+        
+        {/* হেডার */}
         {(title || showCloseButton) && (
           <div className="flex items-center justify-between px-5 py-4 border-b border-gray-200 dark:border-gray-700 flex-shrink-0">
             {title && <h2 className="text-lg font-bold text-gray-800 dark:text-white">{title}</h2>}
@@ -29,7 +40,12 @@ const Modal = ({ isOpen, onClose, title, children, size = 'md', showCloseButton 
             )}
           </div>
         )}
-        <div className="flex-1 overflow-y-auto p-5">{children}</div>
+
+        {/* বডি (স্ক্রলযোগ্য) */}
+        <div className="p-5 overflow-y-auto flex-1 custom-scrollbar">
+          {children}
+        </div>
+        
       </div>
     </div>
   );
