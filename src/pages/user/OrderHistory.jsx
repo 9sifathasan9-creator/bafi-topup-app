@@ -51,6 +51,22 @@ const OrderHistory = () => {
 
   const displayedTx = filteredTx.slice(0, visibleCount);
 
+  const handleBuyAgain = (tx) => {
+    // প্যাকেজ ডাটা তৈরি করে সরাসরি চেকআউটে পাঠানো
+    const packageData = { 
+      name: tx.reference || tx.game_name, 
+      price: Math.abs(tx.amount),
+      amount: Math.abs(tx.amount)
+    };
+    navigate(ROUTES.CHECKOUT, { 
+      state: { 
+        gameId: tx.game_id, // যদি ডাটাবেসে game_id থাকে
+        gameName: tx.game_name,
+        packageData: packageData 
+      } 
+    });
+  };
+
   return (
     <div className="min-h-screen px-4 py-6 bg-[#f3f4f6] dark:bg-gray-900">
       <div className="max-w-3xl mx-auto">
@@ -83,18 +99,17 @@ const OrderHistory = () => {
           <EmptyState icon={Package} title="No transactions found" />
         ) : (
           <div className="bg-white dark:bg-gray-800 rounded-2xl p-4 shadow-sm border border-gray-100 dark:border-gray-700">
-            {displayedTx.map((tx) => (
-              <div key={tx.id} className="mb-2 pb-2 border-b border-gray-100 dark:border-gray-700 last:border-0">
-                {/* Transaction Info (Same as Wallet) */}
+            {displayedTx.map((tx, index) => (
+              <div key={tx.id}>
                 <TransactionItem transaction={tx} />
                 
                 {/* Action Buttons */}
-                <div className="flex gap-2 px-1 pt-2">
+                <div className="flex gap-2 px-1 pb-4 pt-1">
                   <button onClick={() => setSelectedTx(tx)} className="flex-1 py-2 bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-300 rounded-lg text-xs font-bold flex items-center justify-center gap-1 hover:bg-gray-200 dark:hover:bg-gray-600 transition">
                     <FileText className="w-3.5 h-3.5" /> Receipt
                   </button>
                   {tx.type === 'purchase' && (
-                    <button onClick={() => navigate(ROUTES.GAMES)} className="flex-1 py-2 bg-purple-100 dark:bg-purple-900/30 text-purple-700 dark:text-purple-400 rounded-lg text-xs font-bold flex items-center justify-center gap-1 hover:bg-purple-200 dark:hover:bg-purple-900/50 transition">
+                    <button onClick={() => handleBuyAgain(tx)} className="flex-1 py-2 bg-purple-100 dark:bg-purple-900/30 text-purple-700 dark:text-purple-400 rounded-lg text-xs font-bold flex items-center justify-center gap-1 hover:bg-purple-200 dark:hover:bg-purple-900/50 transition">
                       <RotateCw className="w-3.5 h-3.5" /> Buy Again
                     </button>
                   )}

@@ -25,7 +25,7 @@ const TransactionItem = ({ transaction }) => {
     title = language === 'bn' ? 'টাকা গ্রহণ' : 'Transfer Received';
     try {
       const parsed = JSON.parse(transaction.reference);
-      subtitle = `From: ${parsed.name}`;
+      subtitle = `From: ${parsed.name || 'Bafi User'}`;
       if (parsed.avatar) avatarUrl = parsed.avatar;
     } catch {
       subtitle = `From: ${transaction.reference}`;
@@ -34,7 +34,7 @@ const TransactionItem = ({ transaction }) => {
     title = language === 'bn' ? 'টাকা প্রেরণ' : 'Transfer Sent';
     try {
       const parsed = JSON.parse(transaction.reference);
-      subtitle = `To: ${parsed.name}`;
+      subtitle = `To: ${parsed.name || 'Bafi User'}`;
       if (parsed.avatar) avatarUrl = parsed.avatar;
     } catch {
       subtitle = `To: ${transaction.reference}`;

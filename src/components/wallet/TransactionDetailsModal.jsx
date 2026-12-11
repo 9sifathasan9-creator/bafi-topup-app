@@ -1,5 +1,5 @@
 import React, { useEffect } from 'react';
-import { CheckCircle, Clock, XCircle, Copy, Check, User } from 'lucide-react';
+import { CheckCircle, Clock, XCircle, Copy, Check, User, Share2 } from 'lucide-react';
 import { formatBDT, formatDateTime } from '../../utils/formatters';
 import { doCopy } from '../../supabaseClient';
 import Modal from '../ui/Modal';
@@ -21,6 +21,23 @@ const TransactionDetailsModal = ({ isOpen, onClose, tx }) => {
     doCopy(text);
     setCopied(field);
     setTimeout(() => setCopied(''), 2000);
+  };
+
+  const handleShare = async () => {
+    let title = 'Transaction';
+    if (tx.type === 'deposit') title = 'Cash In';
+    if (tx.type === 'withdrawal') title = 'Withdrawal';
+    if (tx.type === 'purchase') title = 'Top-up';
+    if (tx.type === 'transfer_in') title = 'Transfer Received';
+    if (tx.type === 'transfer_out') title = 'Transfer Sent';
+
+    const text = `BAFI Topup Receipt\nID: TRX-${tx.id?.slice(0, 8).toUpperCase()}\nType: ${title}\nAmount: ৳${tx.amount}\nDate: ${formatDateTime(tx.created_at)}\nStatus: ${tx.status}`;
+    if (navigator.share) {
+      try { await navigator.share({ title: 'BAFI Topup Receipt', text }); } catch (e) {}
+    } else {
+      doCopy(text);
+      alert('Receipt details copied to clipboard!');
+    }
   };
 
   const CopyBtn = ({ text, field }) => (
@@ -48,15 +65,15 @@ const TransactionDetailsModal = ({ isOpen, onClose, tx }) => {
   if (tx.type === 'transfer_in' || tx.type === 'transfer_out') {
     try {
       const parsed = JSON.parse(tx.reference);
-      transferName = parsed.name || tx.reference;
+      transferName = parsed.name || 'Bafi User';
       transferAvatar = parsed.avatar;
     } catch (e) {
-      transferName = tx.reference;
+      transferName = tx.reference || 'Bafi User';
     }
   }
 
   return (
-    <Modal isOpen={isOpen} onClose={onClose} title="Transaction Details" size="sm" className="flex items-center justify-center">
+    <Modal isOpen={isOpen} onClose={onClose} title="Transaction Details" size="sm">
       <div className="space-y-4">
         
         <div className={`p-5 rounded-2xl text-center ${statusBg}`}>
@@ -107,7 +124,7 @@ const TransactionDetailsModal = ({ isOpen, onClose, tx }) => {
                 <div className="w-6 h-6 rounded-full overflow-hidden bg-gray-200">
                   {transferAvatar ? <img src={transferAvatar} className="w-full h-full object-cover" /> : <User className="w-4 h-4 m-1 text-gray-400" />}
                 </div>
-                <span className="font-bold text-gray-800 dark:text-white truncate max-w-[120px]">{transferName || 'Bafi User'}</span>
+                <span className="font-bold text-gray-800 dark:text-white truncate max-w-[120px]">{transferName}</span>
               </div>
             </div>
           )}
@@ -128,9 +145,14 @@ const TransactionDetailsModal = ({ isOpen, onClose, tx }) => {
           </div>
         </div>
 
-        <button onClick={onClose} className="w-full py-2.5 bg-gray-200 dark:bg-gray-700 text-gray-800 dark:text-white font-bold rounded-xl hover:bg-gray-300 transition">
-          Close Details
-        </button>
+        <div className="space-y-2 pt-2">
+          <button onClick={onClose} className="w-full py-2.5 bg-gray-200 dark:bg-gray-700 text-gray-800 dark:text-white font-bold rounded-xl hover:bg-gray-300 transition">
+            Close Receipt
+          </button>
+          <button onClick={handleShare} className="w-full py-2.5 bg-purple-600 text-white font-bold rounded-xl hover:bg-purple-700 transition flex items-center justify-center gap-2">
+            <Share2 className="w-5 h-5" /> Share Receipt
+          </button>
+        </div>
       </div>
     </Modal>
   );
