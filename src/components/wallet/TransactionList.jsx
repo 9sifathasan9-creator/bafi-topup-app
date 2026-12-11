@@ -16,6 +16,14 @@ const TransactionList = ({ transactions = [], loading = false }) => {
   if (loading) return <SkeletonLoader variant="list" count={4} />;
 
   const filteredTx = transactions.filter(tx => {
+    // 🔥 ভুয়া টপ-আপ ফিল্টার (Wallet Recent Transactions থেকে বাদ যাবে)
+    if (tx.type === 'purchase') {
+      const gName = tx.game_name ? tx.game_name.trim().toLowerCase() : '';
+      if (gName === '' || gName === 'game' || gName === 'null' || gName === 'undefined') {
+        return false;
+      }
+    }
+
     if (filter === 'all') return true;
     if (filter === 'success') return tx.status === 'completed';
     if (filter === 'failed') return tx.status === 'failed' || tx.status === 'cancelled';

@@ -45,9 +45,12 @@ const OrderHistory = () => {
 
   const filteredTx = useMemo(() => {
     return transactions.filter((tx) => {
-      // 🔥 ফিক্স: গেমের নাম না থাকলে বা "Game" থাকলে পুরো ট্রানজেকশনটাই বাদ যাবে
-      if (tx.type === 'purchase' && (!tx.game_name || tx.game_name === 'Game')) {
-        return false;
+      // 🔥 ভুয়া টপ-আপ ফিল্টার (গেমের নাম না থাকলে বা "Game" থাকলে বাদ যাবে)
+      if (tx.type === 'purchase') {
+        const gName = tx.game_name ? tx.game_name.trim().toLowerCase() : '';
+        if (gName === '' || gName === 'game' || gName === 'null' || gName === 'undefined') {
+          return false;
+        }
       }
 
       let matchesStatus = true;
