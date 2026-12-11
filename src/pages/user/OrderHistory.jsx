@@ -45,6 +45,11 @@ const OrderHistory = () => {
 
   const filteredTx = useMemo(() => {
     return transactions.filter((tx) => {
+      // 🔥 ফিক্স: গেমের নাম না থাকলে বা "Game" থাকলে পুরো ট্রানজেকশনটাই বাদ যাবে
+      if (tx.type === 'purchase' && (!tx.game_name || tx.game_name === 'Game')) {
+        return false;
+      }
+
       let matchesStatus = true;
       if (activeFilter !== 'all') {
         if (activeFilter === 'transfer') matchesStatus = (tx.type === 'transfer_in' || tx.type === 'transfer_out');
@@ -128,7 +133,7 @@ const OrderHistory = () => {
               <ArrowLeft className="w-4 h-4" /> {t('back') || 'Back'}
             </button>
             <h1 className="text-2xl font-black text-slate-800 dark:text-white">Transactions</h1>
-            <p className="text-sm text-slate-500">{transactions.length} transactions found</p>
+            <p className="text-sm text-slate-500">{filteredTx.length} transactions found</p>
           </div>
         </div>
 
@@ -154,10 +159,8 @@ const OrderHistory = () => {
             {displayedTx.map((tx) => (
               <div key={tx.id} className="bg-white dark:bg-gray-800 rounded-xl p-3 shadow-sm border border-gray-100 dark:border-gray-700 flex flex-col">
                 
-                {/* Transaction Info */}
                 <TransactionItem transaction={tx} />
                 
-                {/* Action Buttons (ছোট এবং প্রফেশনাল) */}
                 <div className="flex gap-2 justify-end mt-2 pt-2 border-t border-gray-100 dark:border-gray-700">
                   <button 
                     onClick={() => setSelectedTx(tx)} 
