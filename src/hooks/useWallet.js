@@ -61,7 +61,7 @@ export const useWallet = () => {
   };
 
   // ➕ Purchase (game_name এবং package_name সহ)
-  const deductForPurchase = async (amount, orderId, gameName = '', packageName = '') => {
+  const deductForPurchase = async (amount, orderId, gameName = '', packageName = '', gameId = null, packageId = null) => {
     if (!user?.id) return { success: false, error: 'Not logged in' };
     try {
       const numAmount = Number(amount);
@@ -75,6 +75,8 @@ export const useWallet = () => {
         amount: -numAmount,
         reference: packageName || orderId,
         game_name: gameName,
+        game_id: gameId,
+        package_id: packageId,
         status: 'completed',
         balance_after: newBalance
       });

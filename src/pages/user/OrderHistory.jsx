@@ -3,21 +3,25 @@ import { useNavigate } from 'react-router-dom';
 import { ArrowLeft, Search, Filter, Package, FileText, RotateCw } from 'lucide-react';
 import { useLanguage } from '../../context/LanguageContext';
 import { useWallet } from '../../hooks/useWallet';
+import { supabase } from '../../supabaseClient';
 import { ROUTES } from '../../utils/constants';
 import TransactionItem from '../../components/wallet/TransactionItem';
 import TransactionDetailsModal from '../../components/wallet/TransactionDetailsModal';
 import EmptyState from '../../components/common/EmptyState';
 import SkeletonLoader from '../../components/common/SkeletonLoader';
 import Button from '../../components/ui/Button';
+import { useNotifications } from '../../hooks/useNotifications';
 
 const OrderHistory = () => {
   const { t } = useLanguage();
   const navigate = useNavigate();
   const { transactions = [], loading } = useWallet();
+  const { notifyError } = useNotifications();
   const [searchQuery, setSearchQuery] = useState('');
   const [activeFilter, setActiveFilter] = useState('all');
   const [visibleCount, setVisibleCount] = useState(10);
   const [selectedTx, setSelectedTx] = useState(null);
+  const [buyingAgain, setBuyingAgain] = useState(false);
 
   const filters = [
     { id: 'all', label: t('all') || 'All' },
@@ -51,20 +55,36 @@ const OrderHistory = () => {
 
   const displayedTx = filteredTx.slice(0, visibleCount);
 
-  const handleBuyAgain = (tx) => {
-    // প্যাকেজ ডাটা তৈরি করে সরাসরি চেকআউটে পাঠানো
-    const packageData = { 
-      name: tx.reference || tx.game_name, 
-      price: Math.abs(tx.amount),
-      amount: Math.abs(tx.amount)
-    };
-    navigate(ROUTES.CHECKOUT, { 
-      state: { 
-        gameId: tx.game_id, // যদি ডাটাবেসে game_id থাকে
-        gameName: tx.game_name,
-        packageData: packageData 
-      } 
-    });
+  const handleBuyAgain = async (tx) => {
+    setBuyingAgain(true);
+    try {
+      if (!tx.package_id || !tx.game_id) {
+        throw new Error('Package details not found. Please browse manually.');
+      }
+
+      // ডাটাবেস থেকে প্যাকেজের সম্পূর্ণ তথ্য বের করা
+      const { data: pkgData, error } = await supabase.from('game_packages').select('*').eq('id', tx.package_id).single();
+      
+      if (error || !pkgData) throw new Error('Package no longer exists.');
+      
+      // রিজিওন বের করা (tx.reference বা প্যাকেজ থেকে)
+      let region = 'Global';
+      if (pkgData.region) region = pkgData.region;
+
+      // সরাসরি চেকআউটে পাঠানো
+      navigate(ROUTES.CHECKOUT, { 
+        state: { 
+          gameId: tx.game_id, 
+          packageData: pkgData,
+          region: region
+        } 
+      });
+
+    } catch (err) {
+      notifyError(err.message);
+    } finally {
+      setBuyingAgain(false);
+    }
   };
 
   return (
@@ -99,18 +119,19 @@ const OrderHistory = () => {
           <EmptyState icon={Package} title="No transactions found" />
         ) : (
           <div className="bg-white dark:bg-gray-800 rounded-2xl p-4 shadow-sm border border-gray-100 dark:border-gray-700">
-            {displayedTx.map((tx, index) => (
-              <div key={tx.id}>
+            {displayedTx.map((tx) => (
+              <div key={tx.id} className="mb-2 pb-2 border-b border-gray-100 dark:border-gray-700 last:border-0">
+                {/* Transaction Info */}
                 <TransactionItem transaction={tx} />
                 
                 {/* Action Buttons */}
-                <div className="flex gap-2 px-1 pb-4 pt-1">
+                <div className="flex gap-2 px-1 pt-3 pb-1">
                   <button onClick={() => setSelectedTx(tx)} className="flex-1 py-2 bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-300 rounded-lg text-xs font-bold flex items-center justify-center gap-1 hover:bg-gray-200 dark:hover:bg-gray-600 transition">
                     <FileText className="w-3.5 h-3.5" /> Receipt
                   </button>
                   {tx.type === 'purchase' && (
-                    <button onClick={() => handleBuyAgain(tx)} className="flex-1 py-2 bg-purple-100 dark:bg-purple-900/30 text-purple-700 dark:text-purple-400 rounded-lg text-xs font-bold flex items-center justify-center gap-1 hover:bg-purple-200 dark:hover:bg-purple-900/50 transition">
-                      <RotateCw className="w-3.5 h-3.5" /> Buy Again
+                    <button onClick={() => handleBuyAgain(tx)} disabled={buyingAgain} className="flex-1 py-2 bg-purple-100 dark:bg-purple-900/30 text-purple-700 dark:text-purple-400 rounded-lg text-xs font-bold flex items-center justify-center gap-1 hover:bg-purple-200 dark:hover:bg-purple-900/50 transition disabled:opacity-50">
+                      <RotateCw className={`w-3.5 h-3.5 ${buyingAgain ? 'animate-spin' : ''}`} /> Buy Again
                     </button>
                   )}
                 </div>
@@ -124,7 +145,7 @@ const OrderHistory = () => {
         )}
       </div>
 
-      <TransactionDetailsModal isOpen={!!selectedTx} onClose={() => setSelectedTx(null)} tx={selectedTx} />
+      <TransactionDetailsModal isOpen={!!selectedTx} onClose={() => setSelectedTx(null)} tx={selectedTx} mode="receipt" />
     </div>
   );
 };

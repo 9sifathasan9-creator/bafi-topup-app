@@ -4,7 +4,7 @@ import { formatBDT, formatDateTime } from '../../utils/formatters';
 import { doCopy } from '../../supabaseClient';
 import Modal from '../ui/Modal';
 
-const TransactionDetailsModal = ({ isOpen, onClose, tx }) => {
+const TransactionDetailsModal = ({ isOpen, onClose, tx, mode = 'details' }) => {
   const [copied, setCopied] = React.useState('');
 
   useEffect(() => {
@@ -73,7 +73,7 @@ const TransactionDetailsModal = ({ isOpen, onClose, tx }) => {
   }
 
   return (
-    <Modal isOpen={isOpen} onClose={onClose} title="Transaction Details" size="sm">
+    <Modal isOpen={isOpen} onClose={onClose} title={mode === 'receipt' ? 'Transaction Receipt' : 'Transaction Details'} size="sm">
       <div className="space-y-4">
         
         <div className={`p-5 rounded-2xl text-center ${statusBg}`}>
@@ -145,13 +145,17 @@ const TransactionDetailsModal = ({ isOpen, onClose, tx }) => {
           </div>
         </div>
 
+        {/* বাটনসমূহ */}
         <div className="space-y-2 pt-2">
           <button onClick={onClose} className="w-full py-2.5 bg-gray-200 dark:bg-gray-700 text-gray-800 dark:text-white font-bold rounded-xl hover:bg-gray-300 transition">
-            Close Receipt
+            {mode === 'receipt' ? 'Close Receipt' : 'Close Details'}
           </button>
-          <button onClick={handleShare} className="w-full py-2.5 bg-purple-600 text-white font-bold rounded-xl hover:bg-purple-700 transition flex items-center justify-center gap-2">
-            <Share2 className="w-5 h-5" /> Share Receipt
-          </button>
+          
+          {mode === 'receipt' && (
+            <button onClick={handleShare} className="w-full py-2.5 bg-purple-600 text-white font-bold rounded-xl hover:bg-purple-700 transition flex items-center justify-center gap-2">
+              <Share2 className="w-5 h-5" /> Share Receipt
+            </button>
+          )}
         </div>
       </div>
     </Modal>
