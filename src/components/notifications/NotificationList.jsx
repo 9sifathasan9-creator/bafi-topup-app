@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { Bell, ChevronLeft, CheckCircle, Trash2, ChevronRight, FileText, Check, X } from 'lucide-react';
+import { Bell, ChevronLeft, CheckCircle, Trash2, ChevronRight, FileText, Check, X, CheckSquare } from 'lucide-react';
 import { useNotifications } from '../../hooks/useNotifications';
 import { useLanguage } from '../../context/LanguageContext';
 import { formatRelativeTime, formatBDT } from '../../utils/formatters';
@@ -15,31 +15,27 @@ const NotificationList = ({ isOpen, onClose }) => {
   const currentIndexRef = useRef(currentIndex);
   const onCloseRef = useRef(onClose);
   const longPressTimer = useRef(null);
+  const touchStartY = useRef(0);
+  const touchStartX = useRef(0);
 
   useEffect(() => { currentIndexRef.current = currentIndex; }, [currentIndex]);
   useEffect(() => { onCloseRef.current = onClose; }, [onClose]);
 
-  // ১. মডাল ওপেন হলে হিস্টোরিতে 'list' স্টেট পুশ করা
+  // মোবাইল হার্ডওয়্যার ব্যাক বাটন হ্যান্ডেল
   useEffect(() => {
-    if (isOpen) {
-      window.history.pushState({ notifModal: 'list' }, '');
-    }
-  }, [isOpen]);
-
-  // ২. ব্যাক বাটনের ইভেন্ট হ্যান্ডেল করা
-  useEffect(() => {
+    if (!isOpen) return;
+    window.history.pushState({ notifModal: true }, '');
     const handlePopState = () => {
       if (currentIndexRef.current !== null) {
-        // Details ভিউ থেকে ফিরলে লিস্টে যাবে
         setCurrentIndex(null);
+        window.history.pushState({ notifModal: true }, '');
       } else {
-        // List ভিউ থেকে ফিরলে মডাল বন্ধ হবে
         onCloseRef.current();
       }
     };
     window.addEventListener('popstate', handlePopState);
     return () => window.removeEventListener('popstate', handlePopState);
-  }, []);
+  }, [isOpen]);
 
   if (!isOpen) return null;
 
@@ -49,11 +45,28 @@ const NotificationList = ({ isOpen, onClose }) => {
     return msgObj[language] || msgObj['en'] || msgObj['bn'] || 'Notification';
   };
 
-  const handlePressStart = (id) => {
+  // লং প্রেস শুরু
+  const handlePressStart = (id, e) => {
+    if (e && e.touches) {
+      touchStartY.current = e.touches[0].clientY;
+      touchStartX.current = e.touches[0].clientX;
+    }
     longPressTimer.current = setTimeout(() => {
       setIsSelecting(true);
       setSelectedIds([id]);
     }, 500);
+  };
+
+  // আঙুল সরালে টাইমার বাতিল (স্ক্রল ইফেক্ট)
+  const handlePressMove = (e) => {
+    if (!touchStartY.current || !e.touches) return;
+    const moveY = Math.abs(e.touches[0].clientY - touchStartY.current);
+    const moveX = Math.abs(e.touches[0].clientX - touchStartX.current);
+    
+    // যদি ১০ পিক্সেলের বেশি স্ক্রল করে, তবে লং প্রেস বাতিল
+    if (moveY > 10 || moveX > 10) {
+      clearTimeout(longPressTimer.current);
+    }
   };
 
   const handlePressEnd = () => {
@@ -67,6 +80,14 @@ const NotificationList = ({ isOpen, onClose }) => {
     );
   };
 
+  const handleSelectAll = () => {
+    if (selectedIds.length === notifications.length) {
+      setSelectedIds([]); // সব ডিসিলেক্ট
+    } else {
+      setSelectedIds(notifications.map(n => n.id)); // সব সিলেক্ট
+    }
+  };
+
   const handleDeleteSelected = async () => {
     if (selectedIds.length === 0) return;
     await deleteLocalNotifications(selectedIds);
@@ -74,16 +95,13 @@ const NotificationList = ({ isOpen, onClose }) => {
     setIsSelecting(false);
   };
 
-  // ৩. মেসেজ ওপেন করার ফাংশন (হিস্টোরিতে 'details' স্টেট পুশ করবে)
   const openMessage = async (index) => {
     if (isSelecting) return;
-    window.history.pushState({ notifModal: 'details' }, '');
     setCurrentIndex(index);
     const notif = notifications[index];
     if (!notif.is_read) await markAsRead(notif.id);
   };
 
-  // ৪. UI এর ব্যাক বাটন (শুধু history.back() কল করবে)
   const handleBackClick = () => {
     window.history.back();
   };
@@ -152,9 +170,16 @@ const NotificationList = ({ isOpen, onClose }) => {
         </div>
         
         {isSelecting ? (
-          <div className="flex items-center gap-2">
-            <button onClick={handleDeleteSelected} className="p-2 text-red-600 bg-red-50 dark:bg-red-900/30 rounded-lg flex items-center gap-1"><Trash2 className="w-5 h-5" /><span className="text-sm font-bold hidden sm:block">Delete</span></button>
-            <button onClick={() => { setIsSelecting(false); setSelectedIds([]); }} className="p-2 text-gray-500 bg-gray-100 dark:bg-gray-700 rounded-lg"><X className="w-5 h-5" /></button>
+          <div className="flex items-center gap-1.5">
+            <button onClick={handleSelectAll} className="p-2 text-blue-600 bg-blue-50 dark:bg-blue-900/30 rounded-lg flex items-center gap-1" title="Select All">
+              <CheckSquare className="w-5 h-5" />
+            </button>
+            <button onClick={handleDeleteSelected} className="p-2 text-red-600 bg-red-50 dark:bg-red-900/30 rounded-lg flex items-center gap-1" title="Delete Selected">
+              <Trash2 className="w-5 h-5" />
+            </button>
+            <button onClick={() => { setIsSelecting(false); setSelectedIds([]); }} className="p-2 text-gray-500 bg-gray-100 dark:bg-gray-700 rounded-lg">
+              <X className="w-5 h-5" />
+            </button>
           </div>
         ) : (
           <button onClick={markAllRead} className="text-xs font-bold text-purple-600 dark:text-purple-400 flex items-center gap-1 bg-purple-50 dark:bg-purple-900/20 px-3 py-1.5 rounded-lg"><CheckCircle className="w-4 h-4" /> Mark all read</button>
@@ -170,10 +195,11 @@ const NotificationList = ({ isOpen, onClose }) => {
             return (
               <div 
                 key={notif.id}
-                onMouseDown={() => handlePressStart(notif.id)} 
+                onMouseDown={(e) => handlePressStart(notif.id, e)} 
                 onMouseUp={handlePressEnd} 
                 onMouseLeave={handlePressEnd}
-                onTouchStart={() => handlePressStart(notif.id)} 
+                onTouchStart={(e) => handlePressStart(notif.id, e)} 
+                onTouchMove={handlePressMove}
                 onTouchEnd={handlePressEnd}
                 onClick={() => {
                   if (isSelecting) handleToggleSelect(notif.id);
