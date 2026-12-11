@@ -18,7 +18,7 @@ const TransactionItem = ({ transaction }) => {
     title = language === 'bn' ? 'উইথড্র' : 'Withdraw';
     subtitle = transaction.method?.toUpperCase();
   } else if (transaction.type === 'purchase') {
-    if (!transaction.game_name || transaction.game_name === 'Game') return null; // পুরনো ডুপ্লিকেট লুকানো
+    if (!transaction.game_name || transaction.game_name === 'Game') return null;
     title = language === 'bn' ? 'টপ-আপ' : 'Top-up';
     subtitle = transaction.game_name;
   } else if (transaction.type === 'transfer_in') {

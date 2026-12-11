@@ -56,7 +56,7 @@ const TransactionDetailsModal = ({ isOpen, onClose, tx }) => {
   }
 
   return (
-    <Modal isOpen={isOpen} onClose={onClose} title="Transaction Details" size="sm">
+    <Modal isOpen={isOpen} onClose={onClose} title="Transaction Details" size="sm" className="flex items-center justify-center">
       <div className="space-y-4">
         
         <div className={`p-5 rounded-2xl text-center ${statusBg}`}>
