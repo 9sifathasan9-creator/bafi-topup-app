@@ -25,7 +25,7 @@ const OrderHistory = () => {
   
   const [purchases, setPurchases] = useState([]);
 
-  // purchase_history থেকে ডাটা আনা
+  // purchase_history থেকে ডাটা আনা (Buy Again এর জন্য)
   useEffect(() => {
     const fetchPurchases = async () => {
       const { data: { user } } = await supabase.auth.getUser();
@@ -71,15 +71,20 @@ const OrderHistory = () => {
   const handleBuyAgain = async (tx) => {
     setBuyingAgain(true);
     try {
-      // ১. purchase_history থেকে ট্রানজেকশনের আইডি দিয়ে প্যাকেজ খোঁজা
       let pkgId = tx.package_id;
-      if (!pkgId) {
+      let gId = tx.game_id;
+
+      // যদি ট্রানজেকশনে package_id না থাকে, purchase_history থেকে খোঁজা
+      if (!pkgId || !gId) {
         const purchase = purchases.find(p => p.transaction_id === tx.id);
-        if (purchase) pkgId = purchase.package_id;
+        if (purchase) {
+          pkgId = purchase.package_id;
+          gId = purchase.game_id;
+        }
       }
 
-      if (!pkgId) {
-        notifyError('Package details not found. Please browse manually.');
+      if (!pkgId || !gId) {
+        notifyError('Old transaction. Please browse manually.');
         navigate(ROUTES.GAMES);
         return;
       }
@@ -95,14 +100,14 @@ const OrderHistory = () => {
 
       navigate(ROUTES.CHECKOUT, { 
         state: { 
-          gameId: tx.game_id, 
+          gameId: gId, 
           packageData: pkgData,
           region: region
         } 
       });
 
     } catch (err) {
-      notifyError('Could not load package. Please try manually.');
+      notifyError('Could not load package.');
       navigate(ROUTES.GAMES);
     } finally {
       setBuyingAgain(false);
@@ -140,15 +145,15 @@ const OrderHistory = () => {
         {loading ? <SkeletonLoader variant="list" count={4} /> : filteredTx.length === 0 ? (
           <EmptyState icon={Package} title="No transactions found" />
         ) : (
-          <div className="bg-white dark:bg-gray-800 rounded-2xl p-4 shadow-sm border border-gray-100 dark:border-gray-700">
+          <div className="space-y-3">
             {displayedTx.map((tx) => (
-              <div key={tx.id} className="border-b border-gray-100 dark:border-gray-700 last:border-0 pb-4 mb-4 last:pb-0 last:mb-0">
+              <div key={tx.id} className="bg-white dark:bg-gray-800 rounded-xl p-3 shadow-sm border border-gray-100 dark:border-gray-700">
                 
                 {/* Transaction Info */}
                 <TransactionItem transaction={tx} />
                 
-                {/* Action Buttons: শুধুমাত্র নিচে একবার */}
-                <div className="flex gap-2 px-1 pt-3">
+                {/* Action Buttons (শুধুমাত্র নিচে একবার) */}
+                <div className="flex gap-2 mt-3 pt-3 border-t border-gray-100 dark:border-gray-700">
                   <button onClick={() => setSelectedTx(tx)} className="flex-1 py-2 bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-300 rounded-lg text-xs font-bold flex items-center justify-center gap-1 hover:bg-gray-200 dark:hover:bg-gray-600 transition">
                     <FileText className="w-3.5 h-3.5" /> Receipt
                   </button>
@@ -158,7 +163,7 @@ const OrderHistory = () => {
                     </button>
                   )}
                 </div>
-                
+
               </div>
             ))}
             
