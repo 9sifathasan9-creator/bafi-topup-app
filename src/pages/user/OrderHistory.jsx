@@ -25,7 +25,7 @@ const OrderHistory = () => {
   
   const [purchases, setPurchases] = useState([]);
 
-  // purchase_history থেকে ডাটা আনা (Buy Again এর জন্য)
+  // purchase_history থেকে ডাটা আনা (নতুন ট্রানজেকশনের জন্য)
   useEffect(() => {
     const fetchPurchases = async () => {
       const { data: { user } } = await supabase.auth.getUser();
@@ -68,47 +68,64 @@ const OrderHistory = () => {
 
   const displayedTx = filteredTx.slice(0, visibleCount);
 
+  // স্মার্ট Buy Again লজিক (ফলব্যাক সহ)
   const handleBuyAgain = async (tx) => {
+    if (tx.type !== 'purchase') return;
     setBuyingAgain(true);
+    
     try {
-      let pkgId = tx.package_id;
+      let pkgData = null;
       let gId = tx.game_id;
+      let pkgId = tx.package_id;
 
-      // যদি ট্রানজেকশনে package_id না থাকে, purchase_history থেকে খোঁজা
-      if (!pkgId || !gId) {
+      // ১. purchase_history থেকে খোঁজা (নতুন ট্রানজেকশন)
+      if (!pkgId) {
         const purchase = purchases.find(p => p.transaction_id === tx.id);
-        if (purchase) {
-          pkgId = purchase.package_id;
-          gId = purchase.game_id;
+        if (purchase) pkgId = purchase.package_id;
+      }
+
+      // ২. package_id থাকলে সরাসরি ডাটা আনা
+      if (pkgId) {
+        const { data } = await supabase.from('game_packages').select('*').eq('id', pkgId).single();
+        if (data) pkgData = data;
+      }
+
+      // ৩. ফলব্যাক: পুরনো ট্রানজেকশনের জন্য গেম নাম, প্যাকেজ নাম ও দাম দিয়ে খোঁজা
+      if (!pkgData) {
+        let gameQuery = supabase.from('games').select('id').eq('name', tx.game_name).single();
+        const { data: gameData } = await gameQuery;
+        
+        if (gameData) {
+          gId = gameData.id;
+          const { data: cats } = await supabase.from('game_categories').select('id').eq('game_id', gId);
+          if (cats && cats.length > 0) {
+            const catIds = cats.map(c => c.id);
+            const { data: pkg } = await supabase.from('game_packages')
+              .select('*')
+              .in('category_id', catIds)
+              .eq('name', tx.reference)
+              .eq('price', Math.abs(tx.amount))
+              .single();
+            if (pkg) pkgData = pkg;
+          }
         }
       }
 
-      if (!pkgId || !gId) {
-        notifyError('Old transaction. Please browse manually.');
+      // ৪. চেকআউটে পাঠানো
+      if (pkgData && gId) {
+        navigate(ROUTES.CHECKOUT, { 
+          state: { 
+            gameId: gId, 
+            packageData: pkgData, 
+            region: pkgData.region || 'Global' 
+          } 
+        });
+      } else {
+        notifyError('Package details not found. Please browse manually.');
         navigate(ROUTES.GAMES);
-        return;
       }
-
-      const { data: pkgData, error } = await supabase.from('game_packages').select('*').eq('id', pkgId).single();
-      if (error || !pkgData) {
-        notifyError('Package no longer exists.');
-        navigate(ROUTES.GAMES);
-        return;
-      }
-      
-      let region = pkgData.region || 'Global';
-
-      navigate(ROUTES.CHECKOUT, { 
-        state: { 
-          gameId: gId, 
-          packageData: pkgData,
-          region: region
-        } 
-      });
-
     } catch (err) {
-      notifyError('Could not load package.');
-      navigate(ROUTES.GAMES);
+      notifyError('Could not load package. Please try again.');
     } finally {
       setBuyingAgain(false);
     }
@@ -145,21 +162,29 @@ const OrderHistory = () => {
         {loading ? <SkeletonLoader variant="list" count={4} /> : filteredTx.length === 0 ? (
           <EmptyState icon={Package} title="No transactions found" />
         ) : (
-          <div className="space-y-3">
+          <div className="space-y-4">
             {displayedTx.map((tx) => (
-              <div key={tx.id} className="bg-white dark:bg-gray-800 rounded-xl p-3 shadow-sm border border-gray-100 dark:border-gray-700">
+              <div key={tx.id} className="bg-white dark:bg-gray-800 rounded-xl p-4 shadow-sm border border-gray-100 dark:border-gray-700">
                 
                 {/* Transaction Info */}
                 <TransactionItem transaction={tx} />
                 
-                {/* Action Buttons (শুধুমাত্র নিচে একবার) */}
-                <div className="flex gap-2 mt-3 pt-3 border-t border-gray-100 dark:border-gray-700">
-                  <button onClick={() => setSelectedTx(tx)} className="flex-1 py-2 bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-300 rounded-lg text-xs font-bold flex items-center justify-center gap-1 hover:bg-gray-200 dark:hover:bg-gray-600 transition">
-                    <FileText className="w-3.5 h-3.5" /> Receipt
+                {/* Action Buttons (শুধুমাত্র কার্ডের নিচে একবার) */}
+                <div className="flex gap-3 mt-4 pt-4 border-t border-gray-100 dark:border-gray-700">
+                  <button 
+                    onClick={() => setSelectedTx(tx)} 
+                    className="flex-1 py-2 bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-300 rounded-lg text-xs font-bold flex items-center justify-center gap-1.5 hover:bg-gray-200 dark:hover:bg-gray-600 transition"
+                  >
+                    <FileText className="w-4 h-4" /> Receipt
                   </button>
+                  
                   {tx.type === 'purchase' && (
-                    <button onClick={() => handleBuyAgain(tx)} disabled={buyingAgain} className="flex-1 py-2 bg-purple-100 dark:bg-purple-900/30 text-purple-700 dark:text-purple-400 rounded-lg text-xs font-bold flex items-center justify-center gap-1 hover:bg-purple-200 dark:hover:bg-purple-900/50 transition disabled:opacity-50">
-                      <RotateCw className={`w-3.5 h-3.5 ${buyingAgain ? 'animate-spin' : ''}`} /> Buy Again
+                    <button 
+                      onClick={() => handleBuyAgain(tx)} 
+                      disabled={buyingAgain} 
+                      className="flex-1 py-2 bg-purple-100 dark:bg-purple-900/30 text-purple-700 dark:text-purple-400 rounded-lg text-xs font-bold flex items-center justify-center gap-1.5 hover:bg-purple-200 dark:hover:bg-purple-900/50 transition disabled:opacity-50"
+                    >
+                      <RotateCw className={`w-4 h-4 ${buyingAgain ? 'animate-spin' : ''}`} /> Buy Again
                     </button>
                   )}
                 </div>
