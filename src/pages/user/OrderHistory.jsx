@@ -25,7 +25,6 @@ const OrderHistory = () => {
   
   const [purchases, setPurchases] = useState([]);
 
-  // purchase_history থেকে ডাটা আনা (নতুন ট্রানজেকশনের জন্য)
   useEffect(() => {
     const fetchPurchases = async () => {
       const { data: { user } } = await supabase.auth.getUser();
@@ -68,7 +67,6 @@ const OrderHistory = () => {
 
   const displayedTx = filteredTx.slice(0, visibleCount);
 
-  // স্মার্ট Buy Again লজিক (ফলব্যাক সহ)
   const handleBuyAgain = async (tx) => {
     if (tx.type !== 'purchase') return;
     setBuyingAgain(true);
@@ -78,23 +76,18 @@ const OrderHistory = () => {
       let gId = tx.game_id;
       let pkgId = tx.package_id;
 
-      // ১. purchase_history থেকে খোঁজা (নতুন ট্রানজেকশন)
       if (!pkgId) {
         const purchase = purchases.find(p => p.transaction_id === tx.id);
         if (purchase) pkgId = purchase.package_id;
       }
 
-      // ২. package_id থাকলে সরাসরি ডাটা আনা
       if (pkgId) {
         const { data } = await supabase.from('game_packages').select('*').eq('id', pkgId).single();
         if (data) pkgData = data;
       }
 
-      // ৩. ফলব্যাক: পুরনো ট্রানজেকশনের জন্য গেম নাম, প্যাকেজ নাম ও দাম দিয়ে খোঁজা
       if (!pkgData) {
-        let gameQuery = supabase.from('games').select('id').eq('name', tx.game_name).single();
-        const { data: gameData } = await gameQuery;
-        
+        const { data: gameData } = await supabase.from('games').select('id').eq('name', tx.game_name).single();
         if (gameData) {
           gId = gameData.id;
           const { data: cats } = await supabase.from('game_categories').select('id').eq('game_id', gId);
@@ -111,14 +104,9 @@ const OrderHistory = () => {
         }
       }
 
-      // ৪. চেকআউটে পাঠানো
       if (pkgData && gId) {
         navigate(ROUTES.CHECKOUT, { 
-          state: { 
-            gameId: gId, 
-            packageData: pkgData, 
-            region: pkgData.region || 'Global' 
-          } 
+          state: { gameId: gId, packageData: pkgData, region: pkgData.region || 'Global' } 
         });
       } else {
         notifyError('Package details not found. Please browse manually.');
@@ -164,27 +152,27 @@ const OrderHistory = () => {
         ) : (
           <div className="space-y-4">
             {displayedTx.map((tx) => (
-              <div key={tx.id} className="bg-white dark:bg-gray-800 rounded-xl p-4 shadow-sm border border-gray-100 dark:border-gray-700">
+              <div key={tx.id} className="bg-white dark:bg-gray-800 rounded-xl p-3 shadow-sm border border-gray-100 dark:border-gray-700 flex flex-col">
                 
                 {/* Transaction Info */}
                 <TransactionItem transaction={tx} />
                 
-                {/* Action Buttons (শুধুমাত্র কার্ডের নিচে একবার) */}
-                <div className="flex gap-3 mt-4 pt-4 border-t border-gray-100 dark:border-gray-700">
+                {/* Action Buttons (ছোট এবং প্রফেশনাল) */}
+                <div className="flex gap-2 justify-end mt-2 pt-2 border-t border-gray-100 dark:border-gray-700">
                   <button 
                     onClick={() => setSelectedTx(tx)} 
-                    className="flex-1 py-2 bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-300 rounded-lg text-xs font-bold flex items-center justify-center gap-1.5 hover:bg-gray-200 dark:hover:bg-gray-600 transition"
+                    className="px-3 py-1.5 bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-300 rounded-md text-[10px] font-bold flex items-center gap-1 hover:bg-gray-200 dark:hover:bg-gray-600 transition"
                   >
-                    <FileText className="w-4 h-4" /> Receipt
+                    <FileText className="w-3 h-3" /> Receipt
                   </button>
                   
                   {tx.type === 'purchase' && (
                     <button 
                       onClick={() => handleBuyAgain(tx)} 
                       disabled={buyingAgain} 
-                      className="flex-1 py-2 bg-purple-100 dark:bg-purple-900/30 text-purple-700 dark:text-purple-400 rounded-lg text-xs font-bold flex items-center justify-center gap-1.5 hover:bg-purple-200 dark:hover:bg-purple-900/50 transition disabled:opacity-50"
+                      className="px-3 py-1.5 bg-purple-100 dark:bg-purple-900/30 text-purple-700 dark:text-purple-400 rounded-md text-[10px] font-bold flex items-center gap-1 hover:bg-purple-200 dark:hover:bg-purple-900/50 transition disabled:opacity-50"
                     >
-                      <RotateCw className={`w-4 h-4 ${buyingAgain ? 'animate-spin' : ''}`} /> Buy Again
+                      <RotateCw className={`w-3 h-3 ${buyingAgain ? 'animate-spin' : ''}`} /> Buy Again
                     </button>
                   )}
                 </div>
