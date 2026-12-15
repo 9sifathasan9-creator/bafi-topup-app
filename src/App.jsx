@@ -5,7 +5,6 @@ import { ThemeProvider } from './context/ThemeContext';
 import { NotificationProvider } from './context/NotificationContext';
 import { AuthProvider } from './context/AuthContext';
 import { CartProvider } from './context/CartContext';
-
 import Navbar from './components/common/Navbar';
 import ScrollToTop from './components/common/ScrollToTop';
 import Footer from './components/common/Footer';
@@ -17,6 +16,8 @@ import ChatWidget from './components/support/ChatWidget';
 import ProtectedRoute from './components/auth/ProtectedRoute';
 import AdminSidebar from './components/admin/AdminSidebar';
 import AdminHeader from './components/admin/AdminHeader';
+import { useIdleTimer } from './hooks/useIdleTimer';
+import { useAuth } from './hooks/useAuth';
 
 import Home from './pages/public/Home';
 import About from './pages/public/About';
@@ -56,6 +57,7 @@ import Settings from './pages/user/Settings';
 
 import AdminDashboard from './pages/admin/AdminDashboard';
 import AdminLogin from './pages/admin/AdminLogin';
+import Admin2FA from './pages/admin/Admin2FA';
 import AdminGames from './pages/admin/AdminGames';
 import AdminNotices from './pages/admin/AdminNotices';
 import AdminUsers from './pages/admin/AdminUsers';
@@ -81,6 +83,11 @@ import AdminFooterSettings from './pages/admin/AdminFooterSettings';
 
 const AdminLayoutWrapper = ({ children, title }) => {
   const [sidebarOpen, setSidebarOpen] = React.useState(false);
+  const { logout } = useAuth();
+  
+  // ১৫ মিনিট কাজ না করলে অটো লগআউট
+  useIdleTimer(() => { logout(); window.location.href = '/admin/login'; }, 15 * 60 * 1000);
+  
   return (
     <div className="flex min-h-screen">
       <AdminSidebar isOpen={sidebarOpen} onClose={() => setSidebarOpen(false)} />
@@ -106,7 +113,7 @@ function App() {
                   <PWAInstall />
                   <Routes>
                     <Route path="/admin/login" element={<AdminLogin />} />
-                    
+                    <Route path="/admin/2fa" element={<Admin2FA />} />
                     <Route path="/admin" element={<ProtectedRoute requireAdmin><AdminLayoutWrapper title="Dashboard"><AdminDashboard /></AdminLayoutWrapper></ProtectedRoute>} />
                     <Route path="/admin/analytics" element={<ProtectedRoute requireAdmin><AdminLayoutWrapper title="Analytics"><AdminAnalytics /></AdminLayoutWrapper></ProtectedRoute>} />
                     <Route path="/admin/games" element={<ProtectedRoute requireAdmin><AdminLayoutWrapper title="Games"><AdminGames /></AdminLayoutWrapper></ProtectedRoute>} />
@@ -123,7 +130,6 @@ function App() {
                     <Route path="/admin/roles" element={<ProtectedRoute requireAdmin><AdminLayoutWrapper title="Roles"><AdminRoles /></AdminLayoutWrapper></ProtectedRoute>} />
                     <Route path="/admin/backup" element={<ProtectedRoute requireAdmin><AdminLayoutWrapper title="Backup"><AdminBackup /></AdminLayoutWrapper></ProtectedRoute>} />
                     <Route path="/admin/settings" element={<ProtectedRoute requireAdmin><AdminLayoutWrapper title="Settings"><AdminSettings /></AdminLayoutWrapper></ProtectedRoute>} />
-                    
                     <Route path="/admin/payment-settings" element={<ProtectedRoute requireAdmin><AdminLayoutWrapper title="Payment Settings"><AdminPaymentSettings /></AdminLayoutWrapper></ProtectedRoute>} />
                     <Route path="/admin/payment-settings/add" element={<ProtectedRoute requireAdmin><AdminLayoutWrapper title="Add Money"><AdminAddMoneySettings /></AdminLayoutWrapper></ProtectedRoute>} />
                     <Route path="/admin/payment-settings/withdraw" element={<ProtectedRoute requireAdmin><AdminLayoutWrapper title="Withdraw"><AdminWithdrawSettings /></AdminLayoutWrapper></ProtectedRoute>} />

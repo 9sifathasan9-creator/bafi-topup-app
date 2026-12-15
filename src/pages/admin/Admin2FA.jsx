@@ -1,0 +1,99 @@
+import React, { useState, useEffect, useRef } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { Shield, Loader2, ArrowLeft } from 'lucide-react';
+import { supabase, ADMIN_EMAIL } from '../../supabaseClient';
+import { ROUTES } from '../../utils/constants';
+import { useNotifications } from '../../hooks/useNotifications';
+
+const Admin2FA = () => {
+  const navigate = useNavigate();
+  const { notifySuccess, notifyError } = useNotifications();
+  const [otp, setOtp] = useState(['', '', '', '', '', '']);
+  const [loading, setLoading] = useState(false);
+  const [sending, setSending] = useState(true);
+  const inputRefs = useRef([]);
+
+  useEffect(() => {
+    const sendOTP = async () => {
+      setSending(true);
+      try {
+        const { error } = await supabase.auth.signInWithOtp({
+          email: ADMIN_EMAIL,
+          options: { shouldCreateUser: false }
+        });
+        if (error) throw error;
+        notifySuccess('OTP sent to admin email!');
+      } catch (err) {
+        notifyError('Failed to send OTP: ' + err.message);
+      } finally {
+        setSending(false);
+      }
+    };
+    sendOTP();
+  }, [notifySuccess, notifyError]);
+
+  const handleChange = (index, value) => {
+    if (value && !/^\d$/.test(value)) return;
+    const newOtp = [...otp];
+    newOtp[index] = value;
+    setOtp(newOtp);
+    if (value && index < 5) inputRefs.current[index + 1]?.focus();
+  };
+
+  const handleKeyDown = (index, e) => {
+    if (e.key === 'Backspace' && !otp[index] && index > 0) {
+      inputRefs.current[index - 1]?.focus();
+    }
+  };
+
+  const handleVerify = async (e) => {
+    e.preventDefault();
+    const code = otp.join('');
+    if (code.length !== 6) return notifyError('Enter full 6-digit code');
+    setLoading(true);
+    try {
+      const { data, error } = await supabase.auth.verifyOtp({
+        email: ADMIN_EMAIL,
+        token: code,
+        type: 'email'
+      });
+      if (error) throw error;
+      notifySuccess('2FA Verified Successfully!');
+      navigate(ROUTES.ADMIN_DASHBOARD, { replace: true });
+    } catch (err) {
+      notifyError('Invalid OTP code');
+      setOtp(['', '', '', '', '', '']);
+      inputRefs.current[0]?.focus();
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  return (
+    <div className="min-h-screen flex items-center justify-center bg-gray-900 px-4">
+      <div className="max-w-md w-full bg-gray-800 rounded-2xl p-8 border border-gray-700 shadow-2xl text-center">
+        <div className="w-16 h-16 bg-purple-900/30 rounded-full flex items-center justify-center mx-auto mb-4">
+          <Shield className="w-8 h-8 text-purple-400" />
+        </div>
+        <h2 className="text-2xl font-bold text-white mb-2">Admin Security Check</h2>
+        <p className="text-gray-400 text-sm mb-6">
+          {sending ? 'Sending OTP to your email...' : 'Enter the 6-digit code sent to admin email.'}
+        </p>
+        <form onSubmit={handleVerify}>
+          <div className="flex justify-center gap-2 mb-6">
+            {otp.map((digit, index) => (
+              <input key={index} ref={el => inputRefs.current[index] = el} type="text" inputMode="numeric" maxLength={1} value={digit} onChange={(e) => handleChange(index, e.target.value)} onKeyDown={(e) => handleKeyDown(index, e)} className="w-10 h-12 text-center text-xl font-bold bg-gray-900 border-2 border-gray-600 rounded-lg focus:border-purple-500 text-white outline-none" disabled={loading || sending} />
+            ))}
+          </div>
+          <button type="submit" disabled={loading || sending || otp.join('').length !== 6} className="w-full py-3 bg-purple-600 hover:bg-purple-700 text-white font-bold rounded-xl transition flex items-center justify-center gap-2 disabled:opacity-50 mb-3">
+            {loading ? <Loader2 className="w-5 h-5 animate-spin" /> : 'Verify & Enter'}
+          </button>
+        </form>
+        <button onClick={() => navigate(ROUTES.ADMIN_LOGIN)} className="text-sm text-gray-400 hover:text-white flex items-center justify-center gap-1 mt-4 w-full">
+          <ArrowLeft className="w-4 h-4" /> Back to Login
+        </button>
+      </div>
+    </div>
+  );
+};
+export default Admin2FA;
