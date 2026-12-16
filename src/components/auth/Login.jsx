@@ -62,7 +62,7 @@ const Login = () => {
     if (userObj.email === adminEmail) {
       navigate('/admin/2fa', { replace: true });
     } else {
-      navigate('/verify-email', { state: { email: userObj.email, fromLogin: true }, replace: true });
+      navigate(ROUTES.USER_DASHBOARD, { replace: true }); // সাধারণ ইউজার সরাসরি ড্যাশবোর্ডে
     }
   };
 
