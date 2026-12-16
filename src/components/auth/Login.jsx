@@ -38,7 +38,7 @@ const Login = () => {
     setLoading(true);
     if (mode === 'login') {
       const { data, error: authError } = await supabase.auth.signInWithPassword({ email: email.trim().toLowerCase(), password });
-      if (authError || !data.user) { setError(authError.message || 'Invalid credentials'); setLoading(false); return; }
+      if (authError) { const em = authError.message?.toLowerCase() || ''; if (em.includes('email not confirmed') || authError.code === 'email_not_confirmed') { navigate('/verify-email', { state: { email: email.trim().toLowerCase() } }); setLoading(false); return; } setError(authError.message || 'Invalid credentials'); setLoading(false); return; } if (!data.user) { setError('Invalid credentials'); setLoading(false); return; }
       const { data: profile, error: profileError } = await supabase.from('profiles').select('transaction_pin').eq('id', data.user.id).single();
       setLoading(false);
       if (!profileError && (!profile?.transaction_pin || profile.transaction_pin.trim() === '')) {
@@ -60,9 +60,9 @@ const Login = () => {
   const redirectUser = (userObj) => {
     const adminEmail = import.meta.env.VITE_ADMIN_EMAIL;
     if (userObj.email === adminEmail) {
-      navigate('/admin/2fa', { replace: true }); // অ্যাডমিন → 2FA পেজ
+      navigate('/admin/2fa', { replace: true });
     } else {
-      navigate(ROUTES.USER_DASHBOARD, { replace: true });
+      navigate('/verify-email', { state: { email: userObj.email, fromLogin: true }, replace: true });
     }
   };
 
