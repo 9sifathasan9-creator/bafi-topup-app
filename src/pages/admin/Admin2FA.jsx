@@ -8,7 +8,8 @@ import { useNotifications } from '../../hooks/useNotifications';
 const Admin2FA = () => {
   const navigate = useNavigate();
   const { notifySuccess, notifyError } = useNotifications();
-  const [otp, setOtp] = useState(['', '', '', '', '', '']);
+  // 🔥 এখন ৮ ডিজিটের OTP নেওয়া হবে
+  const [otp, setOtp] = useState(['', '', '', '', '', '', '', '']);
   const [loading, setLoading] = useState(false);
   const [sending, setSending] = useState(true);
   const [canResend, setCanResend] = useState(false);
@@ -16,7 +17,6 @@ const Admin2FA = () => {
   const inputRefs = useRef([]);
   const hasSentOTP = useRef(false);
 
-  // OTP পাঠানোর ফাংশন
   const sendOTP = async () => {
     setSending(true);
     try {
@@ -35,7 +35,6 @@ const Admin2FA = () => {
     }
   };
 
-  // শুধু একবারই OTP পাঠাবে
   useEffect(() => {
     if (hasSentOTP.current) return;
     hasSentOTP.current = true;
@@ -43,7 +42,6 @@ const Admin2FA = () => {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // রিসেন্ড টাইমার
   useEffect(() => {
     if (timer <= 0) { setCanResend(true); return; }
     const interval = setInterval(() => {
@@ -60,7 +58,8 @@ const Admin2FA = () => {
     const newOtp = [...otp];
     newOtp[index] = value;
     setOtp(newOtp);
-    if (value && index < 5) inputRefs.current[index + 1]?.focus();
+    // 🔥 ৮ ডিজিটের জন্য পরের বক্সে ফোকাস (index < 7)
+    if (value && index < 7) inputRefs.current[index + 1]?.focus();
   };
 
   const handleKeyDown = (index, e) => {
@@ -72,7 +71,8 @@ const Admin2FA = () => {
   const handleVerify = async (e) => {
     e.preventDefault();
     const code = otp.join('');
-    if (code.length !== 6) return notifyError('Enter full 6-digit code');
+    // 🔥 ৮ ডিজিট চেক
+    if (code.length !== 8) return notifyError('Enter full 8-digit code');
     setLoading(true);
     try {
       const { error } = await supabase.auth.verifyOtp({
@@ -85,7 +85,7 @@ const Admin2FA = () => {
       navigate(ROUTES.ADMIN_DASHBOARD, { replace: true });
     } catch (err) {
       notifyError('Invalid OTP code');
-      setOtp(['', '', '', '', '', '']);
+      setOtp(['', '', '', '', '', '', '', '']);
       inputRefs.current[0]?.focus();
     } finally {
       setLoading(false);
@@ -99,16 +99,17 @@ const Admin2FA = () => {
 
   return (
     <div className="min-h-screen flex items-center justify-center bg-gray-900 px-4">
-      <div className="max-w-md w-full bg-gray-800 rounded-2xl p-8 border border-gray-700 shadow-2xl text-center">
+      <div className="max-w-md w-full bg-gray-800 rounded-2xl p-6 sm:p-8 border border-gray-700 shadow-2xl text-center">
         <div className="w-16 h-16 bg-purple-900/30 rounded-full flex items-center justify-center mx-auto mb-4">
           <Shield className="w-8 h-8 text-purple-400" />
         </div>
         <h2 className="text-2xl font-bold text-white mb-2">Admin Security Check</h2>
         <p className="text-gray-400 text-sm mb-6">
-          {sending ? 'Sending OTP to your email...' : 'Enter the 6-digit code sent to admin email.'}
+          {sending ? 'Sending OTP to your email...' : 'Enter the 8-digit code sent to admin email.'}
         </p>
         <form onSubmit={handleVerify}>
-          <div className="flex justify-center gap-2 mb-6">
+          {/* 🔥 ৮টি বক্স মোবাইলে সুন্দরভাবে ফিট করার জন্য w-8 sm:w-10 */}
+          <div className="flex justify-center gap-1 sm:gap-2 mb-6">
             {otp.map((digit, index) => (
               <input
                 key={index}
@@ -119,14 +120,14 @@ const Admin2FA = () => {
                 value={digit}
                 onChange={(e) => handleChange(index, e.target.value)}
                 onKeyDown={(e) => handleKeyDown(index, e)}
-                className="w-10 h-12 text-center text-xl font-bold bg-gray-900 border-2 border-gray-600 rounded-lg focus:border-purple-500 text-white outline-none"
+                className="w-8 sm:w-10 h-12 text-center text-lg sm:text-xl font-bold bg-gray-900 border-2 border-gray-600 rounded-lg focus:border-purple-500 text-white outline-none"
                 disabled={loading || sending}
               />
             ))}
           </div>
           <button
             type="submit"
-            disabled={loading || sending || otp.join('').length !== 6}
+            disabled={loading || sending || otp.join('').length !== 8}
             className="w-full py-3 bg-purple-600 hover:bg-purple-700 text-white font-bold rounded-xl transition flex items-center justify-center gap-2 disabled:opacity-50 mb-3"
           >
             {loading ? <Loader2 className="w-5 h-5 animate-spin" /> : 'Verify & Enter'}
