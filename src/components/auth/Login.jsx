@@ -17,7 +17,7 @@ const Login = () => {
   const [password, setPassword] = useState('');
   const [fullName, setFullName] = useState('');
   const [phone, setPhone] = useState('');
-  const [transactionPin, setTransactionPin] = useState('');
+  
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const [socialLoading, setSocialLoading] = useState('');
@@ -33,7 +33,7 @@ const Login = () => {
       if (!isValidName(fullName)) { setError('Please enter your full name'); return; }
       if (!isValidPhone(phone)) { setError('Please enter a valid phone number'); return; }
       if (!isValidPassword(password)) { setError('Password must be at least 6 characters'); return; }
-      if (transactionPin.length !== 4 || !/^\d+$/.test(transactionPin)) { setError('Transaction PIN must be exactly 4 digits'); return; }
+      
     }
     setLoading(true);
     if (mode === 'login') {
@@ -48,7 +48,7 @@ const Login = () => {
     } else {
       const { data, error: authError } = await supabase.auth.signUp({
         email: email.trim().toLowerCase(), password,
-        options: { data: { full_name: fullName.trim(), phone: phone.trim(), transaction_pin: transactionPin } }
+        options: { data: { full_name: fullName.trim(), phone: phone.trim() } }
       });
       setLoading(false);
       if (authError) { setError(authError.message); return; }
@@ -95,7 +95,7 @@ const Login = () => {
             <>
               <div><label className="block text-xs font-medium text-gray-700 dark:text-gray-300 mb-1">Full Name</label><div className="relative"><User className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" /><input type="text" value={fullName} onChange={(e) => setFullName(e.target.value)} placeholder="John Doe" className="w-full pl-9 pr-3 py-2.5 bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-purple-500 outline-none text-sm text-gray-800 dark:text-white" required disabled={loading} /></div></div>
               <div><label className="block text-xs font-medium text-gray-700 dark:text-gray-300 mb-1">Phone Number</label><div className="relative"><Phone className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" /><input type="tel" value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="01XXXXXXXXX" className="w-full pl-9 pr-3 py-2.5 bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-purple-500 outline-none text-sm text-gray-800 dark:text-white" required disabled={loading} /></div></div>
-              <div><label className="block text-xs font-medium text-gray-700 dark:text-gray-300 mb-1">4-Digit Transaction PIN</label><div className="relative"><Hash className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" /><input type="password" maxLength={4} value={transactionPin} onChange={(e) => setTransactionPin(e.target.value.replace(/\D/g, ''))} placeholder="••••" className="w-full pl-9 pr-3 py-2.5 bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-purple-500 outline-none text-sm text-gray-800 dark:text-white tracking-widest" required disabled={loading} /></div></div>
+              
             </>
           )}
           <div><label className="block text-xs font-medium text-gray-700 dark:text-gray-300 mb-1">Email</label><div className="relative"><Mail className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" /><input type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="you@example.com" className="w-full pl-9 pr-3 py-2.5 bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-purple-500 outline-none text-sm text-gray-800 dark:text-white" required disabled={loading} /></div></div>

@@ -13,6 +13,7 @@ import ErrorBoundary from './components/common/ErrorBoundary';
 import PWAInstall from './components/toggles/PWAInstall';
 import NotificationToast from './components/notifications/NotificationToast';
 import ChatWidget from './components/support/ChatWidget';
+import PinSetupEnforcer from './components/auth/PinSetupEnforcer';
 import ProtectedRoute from './components/auth/ProtectedRoute';
 import AdminSidebar from './components/admin/AdminSidebar';
 import AdminHeader from './components/admin/AdminHeader';
@@ -184,6 +185,7 @@ function App() {
                     } />
                   </Routes>
                   <ChatWidget />
+                  <PinSetupEnforcer />
                 </BrowserRouter>
               </CartProvider>
             </AuthProvider>
