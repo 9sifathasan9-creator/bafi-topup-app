@@ -23,7 +23,12 @@ const PinSetupEnforcer = () => {
 
         setChecked(true);
 
-        if (!data?.transaction_pin || data.transaction_pin.trim() === '') {
+        const pin = (data?.transaction_pin || '').trim();
+        
+        // 🔥 PIN না থাকলে অথবা ডিফল্ট 1234 হলে পপআপ দেখাবে
+        const isDefaultPin = pin === '' || pin === '1234';
+        
+        if (isDefaultPin) {
           timerRef.current = setTimeout(() => setShowPin(true), 5000);
         }
       } catch (err) {
