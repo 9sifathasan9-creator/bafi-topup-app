@@ -3,6 +3,7 @@ import { CheckCircle, XCircle, Wallet, RefreshCw, Eye, Copy, Check, History, Arr
 import { useNavigate } from 'react-router-dom';
 import { useNotifications } from '../../hooks/useNotifications';
 import { supabase, doCopy } from '../../supabaseClient';
+import { logAdminAction } from '../../utils/auditLog';
 import { formatBDT, formatDateTime } from '../../utils/formatters';
 import Card from '../../components/ui/Card';
 import Badge from '../../components/ui/Badge';
@@ -45,12 +46,18 @@ const AdminDeposits = () => {
         is_read: false
       });
 
+      await logAdminAction('deposit_approved', 'transaction', txId, {
+        userId, amount,
+        method: tx?.method || 'unknown',
+        senderNumber: tx?.sender_number || 'N/A',
+        trxId: tx?.reference || 'N/A'
+      });
       notifySuccess('Deposit Approved & Notified!');
       setSelectedTx(null); fetchData();
     } catch (err) { notifyError(err.message); }
   };
 
-  const handleReject = async (id, userId, amount) => {
+  const handleReject = async (id, userId, amount, tx) => {
     await supabase.from('transactions').update({ status: 'failed' }).eq('id', id);
     
     await supabase.from('notifications').insert({
@@ -63,6 +70,12 @@ const AdminDeposits = () => {
       is_read: false
     });
 
+    await logAdminAction('deposit_rejected', 'transaction', id, {
+      userId, amount,
+      method: tx?.method || 'unknown',
+      senderNumber: tx?.sender_number || 'N/A',
+      trxId: tx?.reference || 'N/A'
+    });
     notifySuccess('Deposit Rejected & Notified'); setSelectedTx(null); fetchData();
   };
 
@@ -91,7 +104,7 @@ const AdminDeposits = () => {
         <p className="text-xl font-black text-green-400">{formatBDT(tx.amount)}</p>
         <div className="flex gap-2 mt-3 md:mt-0">
           {isPending && <Button variant="success" size="sm" leftIcon={CheckCircle} onClick={() => handleApprove(tx.id, tx.user_id, tx.amount, tx)}>Approve</Button>}
-          {isPending && <Button variant="danger" size="sm" leftIcon={XCircle} onClick={() => handleReject(tx.id, tx.user_id, tx.amount)}>Reject</Button>}
+          {isPending && <Button variant="danger" size="sm" leftIcon={XCircle} onClick={() => handleReject(tx.id, tx.user_id, tx.amount, tx)}>Reject</Button>}
           <Button variant="secondary" size="sm" leftIcon={Eye} onClick={() => setSelectedTx(tx)}>Details</Button>
         </div>
       </div>

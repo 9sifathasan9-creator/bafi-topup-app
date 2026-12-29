@@ -3,6 +3,7 @@ import { CheckCircle, XCircle, Send, History, RefreshCw, ArrowLeft } from 'lucid
 import { useNavigate } from 'react-router-dom';
 import { useNotifications } from '../../hooks/useNotifications';
 import { supabase } from '../../supabaseClient';
+import { logAdminAction } from '../../utils/auditLog';
 import { formatBDT, formatDateTime } from '../../utils/formatters';
 import Card from '../../components/ui/Card';
 import Badge from '../../components/ui/Badge';
@@ -65,7 +66,14 @@ const AdminWithdrawals = () => {
         is_read: false
       });
 
-      notifySuccess('Approved & Agent TrxID Saved!'); 
+      await logAdminAction('withdrawal_approved', 'transaction', approvingTx.id, {
+        userId: approvingTx.user_id,
+        amount: Math.abs(approvingTx.amount),
+        method: approvingTx.method,
+        accountNumber: approvingTx.reference,
+        agentTrxId: agentTrxId.trim()
+      });
+      notifySuccess('Approved & Agent TrxID Saved!');
       setApprovingTx(null);
       fetchData();
     } catch (err) { 
@@ -87,6 +95,12 @@ const AdminWithdrawals = () => {
           bn: `প্রিয় গ্রাহক,\\n\\nদুঃখিত, আপনার ৳${Math.abs(tx.amount)} এর উইথড্র রিকোয়েস্টটি বাতিল করা হয়েছে।\\n\\nঅনুগ্রহ করে আরও সহায়তার জন্য আমাদের সাপোর্ট টিমের সাথে যোগাযোগ করুন।` 
         },
         is_read: false
+    });
+    await logAdminAction('withdrawal_rejected', 'transaction', tx.id, {
+      userId: tx.user_id,
+      amount: Math.abs(tx.amount),
+      method: tx.method,
+      accountNumber: tx.reference
     });
     notifySuccess('Rejected'); fetchData();
   };

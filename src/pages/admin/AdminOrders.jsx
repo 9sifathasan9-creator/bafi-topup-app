@@ -3,6 +3,7 @@ import { Eye, CheckCircle, XCircle, Clock, Copy, Check, History, RefreshCw, Arro
 import { useNavigate } from 'react-router-dom';
 import { useNotifications } from '../../hooks/useNotifications';
 import { supabase, doCopy } from '../../supabaseClient';
+import { logAdminAction } from '../../utils/auditLog';
 import { formatBDT, formatDate, formatOrderId } from '../../utils/formatters';
 import Card from '../../components/ui/Card';
 import Badge from '../../components/ui/Badge';
@@ -57,9 +58,15 @@ const AdminOrders = () => {
           },
           is_read: false
         });
+        await logAdminAction('order_cancelled', 'order', orderId, {
+          userId, amount, gameName, packageName
+        });
         notifySuccess('Order Cancelled & Notified');
       } else {
         await supabase.from('orders').update({ status: newStatus }).eq('id', orderId);
+        await logAdminAction(`order_${newStatus}`, 'order', orderId, {
+          userId, amount, gameName, packageName
+        });
         notifySuccess(`Status updated to ${newStatus}`);
       }
       setSelectedOrder(null); fetchData();

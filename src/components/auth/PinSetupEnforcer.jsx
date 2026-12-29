@@ -1,54 +1,53 @@
-import React, { useEffect, useState, useRef } from 'react';
+import React, { useEffect, useState } from 'react';
 import { supabase } from '../../supabaseClient';
 import { useAuth } from '../../hooks/useAuth';
 import PinSetupModal from './PinSetupModal';
 
 const PinSetupEnforcer = () => {
-  const { user, isAuthenticated, isAdmin } = useAuth();
+  const { user, isAuthenticated, isAdmin, loading } = useAuth();
   const [showPin, setShowPin] = useState(false);
-  const [checked, setChecked] = useState(false);
-  const timerRef = useRef(null);
 
   useEffect(() => {
-    if (!isAuthenticated || !user?.id || isAdmin) return;
-    if (checked) return;
+    if (loading) return;
+    if (!isAuthenticated || !user?.id) return;
+    if (isAdmin) return;
 
-    const checkPin = async () => {
+    // একই সেশনে বারবার না দেখাতে sessionStorage ব্যবহার
+    const key = `pin_prompt_shown_${user.id}`;
+    if (sessionStorage.getItem(key) === 'true') return;
+
+    let cancelled = false;
+
+    const checkAndShow = async () => {
       try {
-        const { data } = await supabase
+        const { data, error } = await supabase
           .from('profiles')
           .select('transaction_pin')
           .eq('id', user.id)
           .single();
 
-        setChecked(true);
+        if (cancelled || error) return;
 
         const pin = (data?.transaction_pin || '').trim();
-        
-        // 🔥 PIN না থাকলে অথবা ডিফল্ট 1234 হলে পপআপ দেখাবে
-        const isDefaultPin = pin === '' || pin === '1234';
-        
-        if (isDefaultPin) {
-          timerRef.current = setTimeout(() => setShowPin(true), 5000);
+        const needsPinSetup = pin === '' || pin === '1234';
+
+        if (needsPinSetup) {
+          setTimeout(() => {
+            if (!cancelled) {
+              sessionStorage.setItem(key, 'true');
+              setShowPin(true);
+            }
+          }, 5000);
         }
       } catch (err) {
-        setChecked(true);
+        console.error('PIN check error:', err);
       }
     };
-    checkPin();
 
-    return () => {
-      if (timerRef.current) clearTimeout(timerRef.current);
-    };
-  }, [isAuthenticated, user?.id, isAdmin, checked]);
+    checkAndShow();
 
-  useEffect(() => {
-    if (!isAuthenticated) {
-      setShowPin(false);
-      setChecked(false);
-      if (timerRef.current) clearTimeout(timerRef.current);
-    }
-  }, [isAuthenticated]);
+    return () => { cancelled = true; };
+  }, [isAuthenticated, user?.id, isAdmin, loading]);
 
   if (!showPin || !user) return null;
 
