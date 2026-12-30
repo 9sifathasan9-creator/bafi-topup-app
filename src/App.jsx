@@ -82,6 +82,7 @@ import AdminHelpSettings from './pages/admin/AdminHelpSettings';
 import AdminTransfers from './pages/admin/AdminTransfers';
 import AdminFooterSettings from './pages/admin/AdminFooterSettings';
 import AdminAuditLogs from './pages/admin/AdminAuditLogs';
+import AdminManagement from './pages/admin/AdminManagement';
 
 const AdminLayoutWrapper = ({ children, title }) => {
   const [sidebarOpen, setSidebarOpen] = React.useState(false);
@@ -140,6 +141,7 @@ function App() {
                     <Route path="/admin/transfers" element={<ProtectedRoute requireAdmin><AdminLayoutWrapper title="Transfers"><AdminTransfers /></AdminLayoutWrapper></ProtectedRoute>} />
                     <Route path="/admin/footer-settings" element={<ProtectedRoute requireAdmin><AdminLayoutWrapper title="Footer Settings"><AdminFooterSettings /></AdminLayoutWrapper></ProtectedRoute>} />
                     <Route path="/admin/audit-logs" element={<ProtectedRoute requireAdmin><AdminLayoutWrapper title="Audit Logs"><AdminAuditLogs /></AdminLayoutWrapper></ProtectedRoute>} />
+                    <Route path="/admin/manage-admins" element={<ProtectedRoute requireGrandAdmin><AdminLayoutWrapper title="Manage Admins"><AdminManagement /></AdminLayoutWrapper></ProtectedRoute>} />
 
                     <Route path="/*" element={
                       <div className="min-h-screen flex flex-col">

@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Users, Gamepad2, ShoppingCart, CreditCard, Bell, Settings, Send, Wallet, SlidersHorizontal, MessageCircle, HelpCircle, ArrowRightLeft, PanelBottom, ScrollText } from 'lucide-react';
+import { Users, Gamepad2, ShoppingCart, CreditCard, Bell, Settings, Send, Wallet, SlidersHorizontal, MessageCircle, HelpCircle, ArrowRightLeft, PanelBottom, ScrollText, Crown } from 'lucide-react';
 import { useAuth } from '../../hooks/useAuth';
 import { supabase } from '../../supabaseClient';
 import { ROUTES } from '../../utils/constants';
@@ -10,7 +10,7 @@ import RevenueChart from '../../components/admin/RevenueChart';
 import Card from '../../components/ui/Card';
 
 const AdminDashboard = () => {
-  const { user } = useAuth();
+  const { user, isGrandAdmin } = useAuth();
   const [stats, setStats] = useState({ totalUsers: 0, totalGames: 0, totalOrders: 0, totalTransactions: 0 });
   const [pending, setPending] = useState({ orders: 0, deposits: 0, withdrawals: 0 });
   const [loading, setLoading] = useState(true);
@@ -73,6 +73,14 @@ const AdminDashboard = () => {
         <Link to={ROUTES.ADMIN_USERS}><Card variant="gaming" padding="md" hover clickable className="text-center h-full flex flex-col items-center justify-center gap-2 py-5 relative overflow-hidden"><Users className="w-8 h-8 text-blue-500" /><p className="text-[11px] sm:text-xs font-bold text-gray-800 dark:text-white leading-tight">Manage Users</p></Card></Link>
         <Link to={ROUTES.ADMIN_GAMES}><Card variant="gaming" padding="md" hover clickable className="text-center h-full flex flex-col items-center justify-center gap-2 py-5 relative overflow-hidden"><Gamepad2 className="w-8 h-8 text-pink-500" /><p className="text-[11px] sm:text-xs font-bold text-gray-800 dark:text-white leading-tight">Manage Games</p></Card></Link>
         <Link to={ROUTES.ADMIN_NOTICES}><Card variant="gaming" padding="md" hover clickable className="text-center h-full flex flex-col items-center justify-center gap-2 py-5 relative overflow-hidden"><Bell className="w-8 h-8 text-yellow-500" /><p className="text-[11px] sm:text-xs font-bold text-gray-800 dark:text-white leading-tight">Manage Notice Board</p></Card></Link>
+        {isGrandAdmin && (
+          <Link to="/admin/manage-admins">
+            <Card variant="gaming" padding="md" hover clickable className="text-center h-full flex flex-col items-center justify-center gap-2 py-5 relative overflow-hidden border-2 border-yellow-500/50">
+              <Crown className="w-8 h-8 text-yellow-400" />
+              <p className="text-[11px] sm:text-xs font-bold text-yellow-400 leading-tight">Manage Admins</p>
+            </Card>
+          </Link>
+        )}
         <Link to="/admin/audit-logs">
           <Card variant="gaming" padding="md" hover clickable className="text-center h-full flex flex-col items-center justify-center gap-2 py-5 relative overflow-hidden">
             <ScrollText className="w-8 h-8 text-cyan-500" />

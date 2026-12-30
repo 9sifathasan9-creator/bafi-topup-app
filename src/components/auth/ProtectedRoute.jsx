@@ -4,20 +4,10 @@ import { Loader2 } from 'lucide-react';
 import { useAuth } from '../../hooks/useAuth';
 import { ROUTES } from '../../utils/constants';
 
-// ============================================
-// 🛡️ Protected Route Component
-// ============================================
-// প্রোটেক্টেড পেজ র্যাপার
-// login নেই → /login এ redirect
-// admin নয় → /user এ redirect
-
-const ProtectedRoute = ({ children, requireAdmin = false }) => {
-  const { isAuthenticated, isAdmin, loading } = useAuth();
+const ProtectedRoute = ({ children, requireAdmin = false, requireGrandAdmin = false }) => {
+  const { isAuthenticated, isAdmin, isGrandAdmin, loading } = useAuth();
   const location = useLocation();
 
-  // ============================================
-  // ⏳ Loading State
-  // ============================================
   if (loading) {
     return (
       <div className="min-h-[80vh] flex flex-col items-center justify-center gap-3">
@@ -27,29 +17,19 @@ const ProtectedRoute = ({ children, requireAdmin = false }) => {
     );
   }
 
-  // ============================================
-  // 🔓 Not Logged In → Login Page
-  // ============================================
   if (!isAuthenticated) {
-    return (
-      <Navigate
-        to={ROUTES.LOGIN}
-        state={{ from: location.pathname }}
-        replace
-      />
-    );
+    return <Navigate to={ROUTES.LOGIN} state={{ from: location.pathname }} replace />;
   }
 
-  // ============================================
-  // 🛡️ Admin Required But User is Not Admin
-  // ============================================
+  // 🔒 Grand Admin only pages
+  if (requireGrandAdmin && !isGrandAdmin) {
+    return <Navigate to={ROUTES.ADMIN_DASHBOARD} replace />;
+  }
+
   if (requireAdmin && !isAdmin) {
     return <Navigate to={ROUTES.USER_DASHBOARD} replace />;
   }
 
-  // ============================================
-  // ✅ Authorized → Render Children
-  // ============================================
   return children;
 };
 
