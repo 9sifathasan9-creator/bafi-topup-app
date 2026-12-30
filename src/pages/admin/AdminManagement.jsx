@@ -41,18 +41,14 @@ const AdminManagement = () => {
       const { data: { user } } = await supabase.auth.getUser();
       const cleanEmail = newEmail.trim().toLowerCase();
 
-      const { error } = await supabase.from('approved_admins').insert([{
-        email: cleanEmail,
-        full_name: newName.trim() || cleanEmail.split('@')[0],
-        added_by: user?.id,
-        added_by_email: user?.email,
-        is_active: true
-      }]);
+      // RPC দিয়ে admin যোগ করা (RLS বাইপাস)
+      const { data, error } = await supabase.rpc('add_approved_admin', {
+        p_email: cleanEmail,
+        p_full_name: newName.trim() || cleanEmail.split('@')[0]
+      });
 
-      if (error) {
-        if (error.code === '23505') throw new Error('এই email আগে থেকেই admin হিসেবে আছে');
-        throw error;
-      }
+      if (error) throw error;
+      if (data?.error) throw new Error(data.error);
 
       // User profile থাকলে role='admin' করে দিই
       await supabase.from('profiles').update({ role: 'admin' }).eq('email', cleanEmail);
