@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { ArrowLeft, UserPlus, Trash2, Shield, Crown, Users, RefreshCw, Check, X } from 'lucide-react';
+import { ArrowLeft, UserPlus, Trash2, Shield, Crown, Users, RefreshCw, Check, X, Lock } from 'lucide-react';
 import { supabase } from '../../supabaseClient';
 import { useNotifications } from '../../hooks/useNotifications';
 import { formatDateTime } from '../../utils/formatters';
@@ -62,6 +62,38 @@ const AdminManagement = () => {
       fetchData();
     } catch (err) { notifyError(err.message); }
     finally { setAdding(false); }
+  };
+
+  // 🔥 Access Code জেনারেট (1 min validity)
+  const handleGenerateCode = async (admin, minutes = 1) => {
+    try {
+      // ৬ ডিজিটের র‍্যান্ডম কোড
+      const newCode = Math.floor(100000 + Math.random() * 900000).toString();
+      const expiry = new Date(Date.now() + minutes * 60 * 1000).toISOString();
+
+      const { error } = await supabase
+        .from('approved_admins')
+        .update({ access_code: newCode, access_code_expires_at: expiry })
+        .eq('id', admin.id);
+
+      if (error) throw error;
+      notifySuccess(`Code for ${admin.email} generated: ${newCode} (valid ${minutes} min)`);
+      fetchData();
+      
+      // কোড কপি করার জন্য clipbord-এ দেওয়ার চেষ্টা
+      try {
+        await navigator.clipboard.writeText(newCode);
+        notifySuccess('Code copied to clipboard!');
+      } catch {}
+    } catch (err) {
+      notifyError(err.message);
+    }
+  };
+
+  const handleClearCode = async (admin) => {
+    await supabase.from('approved_admins').update({ access_code: null, access_code_expires_at: null }).eq('id', admin.id);
+    notifySuccess('Code cleared');
+    fetchData();
   };
 
   const handleRemoveAdmin = async (id, email) => {
@@ -151,6 +183,37 @@ const AdminManagement = () => {
                       <button onClick={() => handleRemoveAdmin(a.id, a.email)} className="p-2 text-red-400 hover:bg-red-500/20 rounded-lg transition" title="Delete">
                         <Trash2 className="w-4 h-4" />
                       </button>
+                    </div>
+                  </div>
+                  
+                  {/* 🔥 Access Code Section */}
+                  <div className="mt-3 pt-3 border-t border-gray-700">
+                    <div className="flex items-center justify-between flex-wrap gap-2">
+                      <div className="flex items-center gap-2">
+                        <Lock className="w-4 h-4 text-purple-400" />
+                        <span className="text-xs font-bold text-gray-400">Access Code:</span>
+                        {a.access_code ? (
+                          <>
+                            <code className="px-2 py-0.5 bg-purple-500/20 text-purple-300 rounded font-mono text-sm font-bold tracking-widest">{a.access_code}</code>
+                            {a.access_code_expires_at && (
+                              <span className={`text-[10px] ${new Date(a.access_code_expires_at) > new Date() ? 'text-green-400' : 'text-red-400'}`}>
+                                {new Date(a.access_code_expires_at) > new Date() ? '● Active' : '● Expired'}
+                              </span>
+                            )}
+                          </>
+                        ) : (
+                          <span className="text-xs text-gray-500">Not set</span>
+                        )}
+                      </div>
+                      <div className="flex gap-1.5 flex-wrap">
+                        <button onClick={() => handleGenerateCode(a, 1)} className="px-2 py-1 bg-green-500/20 text-green-400 text-[10px] font-bold rounded hover:bg-green-500/30 transition">1 min</button>
+                        <button onClick={() => handleGenerateCode(a, 5)} className="px-2 py-1 bg-yellow-500/20 text-yellow-400 text-[10px] font-bold rounded hover:bg-yellow-500/30 transition">5 min</button>
+                        <button onClick={() => handleGenerateCode(a, 30)} className="px-2 py-1 bg-blue-500/20 text-blue-400 text-[10px] font-bold rounded hover:bg-blue-500/30 transition">30 min</button>
+                        <button onClick={() => handleGenerateCode(a, 60)} className="px-2 py-1 bg-purple-500/20 text-purple-400 text-[10px] font-bold rounded hover:bg-purple-500/30 transition">1 hour</button>
+                        {a.access_code && (
+                          <button onClick={() => handleClearCode(a)} className="px-2 py-1 bg-red-500/20 text-red-400 text-[10px] font-bold rounded hover:bg-red-500/30 transition">Clear</button>
+                        )}
+                      </div>
                     </div>
                   </div>
                 </Card>

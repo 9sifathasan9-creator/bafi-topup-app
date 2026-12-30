@@ -93,7 +93,18 @@ const Admin2FA = () => {
       });
       if (error) throw error;
       notifySuccess('2FA Verified Successfully!');
-      navigate(ROUTES.ADMIN_DASHBOARD, { replace: true });
+      
+      // 🔥 Grand Admin vs Approved Admin রিডাইরেক্ট
+      const { data: { user: currentUser } } = await supabase.auth.getUser();
+      const adminEmail = import.meta.env.VITE_ADMIN_EMAIL;
+      
+      if (currentUser?.email === adminEmail) {
+        // Grand Admin সরাসরি ড্যাশবোর্ডে
+        navigate(ROUTES.ADMIN_DASHBOARD, { replace: true });
+      } else {
+        // Approved Admin — বিশেষ কোড চেক পেজে
+        navigate('/admin/special-check', { replace: true });
+      }
     } catch (err) {
       notifyError('Invalid OTP code');
       setOtp(['', '', '', '', '', '', '', '']);

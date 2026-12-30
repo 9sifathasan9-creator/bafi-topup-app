@@ -30,6 +30,16 @@ const ProtectedRoute = ({ children, requireAdmin = false, requireGrandAdmin = fa
     return <Navigate to={ROUTES.USER_DASHBOARD} replace />;
   }
 
+  // 🔥 Approved Admin-দের জন্য বিশেষ কোড চেক বাধ্যতামূলক
+  if (isAdmin && !isGrandAdmin && requireAdmin) {
+    const specialVerified = sessionStorage.getItem('admin_special_verified');
+    const isOnSpecialPage = location.pathname === '/admin/special-check';
+    
+    if (!specialVerified && !isOnSpecialPage) {
+      return <Navigate to="/admin/special-check" replace />;
+    }
+  }
+
   return children;
 };
 

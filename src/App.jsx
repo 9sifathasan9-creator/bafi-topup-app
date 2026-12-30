@@ -83,6 +83,7 @@ import AdminTransfers from './pages/admin/AdminTransfers';
 import AdminFooterSettings from './pages/admin/AdminFooterSettings';
 import AdminAuditLogs from './pages/admin/AdminAuditLogs';
 import AdminManagement from './pages/admin/AdminManagement';
+import AdminSpecialCheck from './pages/admin/AdminSpecialCheck';
 
 const AdminLayoutWrapper = ({ children, title }) => {
   const [sidebarOpen, setSidebarOpen] = React.useState(false);
@@ -117,6 +118,7 @@ function App() {
                   <Routes>
                     <Route path="/admin/login" element={<AdminLogin />} />
                     <Route path="/admin/2fa" element={<Admin2FA />} />
+                    <Route path="/admin/special-check" element={<AdminSpecialCheck />} />
                     <Route path="/admin" element={<ProtectedRoute requireAdmin><AdminLayoutWrapper title="Dashboard"><AdminDashboard /></AdminLayoutWrapper></ProtectedRoute>} />
                     <Route path="/admin/analytics" element={<ProtectedRoute requireAdmin><AdminLayoutWrapper title="Analytics"><AdminAnalytics /></AdminLayoutWrapper></ProtectedRoute>} />
                     <Route path="/admin/games" element={<ProtectedRoute requireAdmin><AdminLayoutWrapper title="Games"><AdminGames /></AdminLayoutWrapper></ProtectedRoute>} />
