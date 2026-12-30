@@ -20,6 +20,8 @@ const AdminManagement = () => {
   const [newName, setNewName] = useState('');
   const [modalOpen, setModalOpen] = useState(false);
   const [activeTab, setActiveTab] = useState('admins');
+  // 🔥 Manual code inputs per admin
+  const [manualCodes, setManualCodes] = useState({});
 
   const fetchData = async () => {
     setLoading(true);
@@ -38,58 +40,19 @@ const AdminManagement = () => {
     if (!newEmail.trim() || !newEmail.includes('@')) return notifyError('Valid email required');
     setAdding(true);
     try {
-      const { data: { user } } = await supabase.auth.getUser();
       const cleanEmail = newEmail.trim().toLowerCase();
-
-      // RPC দিয়ে admin যোগ করা (RLS বাইপাস)
       const { data, error } = await supabase.rpc('add_approved_admin', {
         p_email: cleanEmail,
         p_full_name: newName.trim() || cleanEmail.split('@')[0]
       });
-
       if (error) throw error;
       if (data?.error) throw new Error(data.error);
-
-      // User profile থাকলে role='admin' করে দিই
       await supabase.from('profiles').update({ role: 'admin' }).eq('email', cleanEmail);
-
       notifySuccess('Admin added successfully!');
       setNewEmail(''); setNewName(''); setModalOpen(false);
       fetchData();
     } catch (err) { notifyError(err.message); }
     finally { setAdding(false); }
-  };
-
-  // 🔥 Access Code জেনারেট (1 min validity)
-  const handleGenerateCode = async (admin, minutes = 1) => {
-    try {
-      // ৬ ডিজিটের র‍্যান্ডম কোড
-      const newCode = Math.floor(100000 + Math.random() * 900000).toString();
-      const expiry = new Date(Date.now() + minutes * 60 * 1000).toISOString();
-
-      const { error } = await supabase
-        .from('approved_admins')
-        .update({ access_code: newCode, access_code_expires_at: expiry })
-        .eq('id', admin.id);
-
-      if (error) throw error;
-      notifySuccess(`Code for ${admin.email} generated: ${newCode} (valid ${minutes} min)`);
-      fetchData();
-      
-      // কোড কপি করার জন্য clipbord-এ দেওয়ার চেষ্টা
-      try {
-        await navigator.clipboard.writeText(newCode);
-        notifySuccess('Code copied to clipboard!');
-      } catch {}
-    } catch (err) {
-      notifyError(err.message);
-    }
-  };
-
-  const handleClearCode = async (admin) => {
-    await supabase.from('approved_admins').update({ access_code: null, access_code_expires_at: null }).eq('id', admin.id);
-    notifySuccess('Code cleared');
-    fetchData();
   };
 
   const handleRemoveAdmin = async (id, email) => {
@@ -110,6 +73,36 @@ const AdminManagement = () => {
     } catch (err) { notifyError('Failed to update'); }
   };
 
+  // 🔥 NEW: Manual code set (Grand Admin নিজে টাইপ করবে)
+  const handleSetManualCode = async (admin) => {
+    const input = manualCodes[admin.id];
+    if (!input?.code?.trim()) return notifyError('Please type a code');
+    if (!input?.minutes) return notifyError('Please set validity minutes');
+    
+    const minutes = parseInt(input.minutes, 10);
+    if (isNaN(minutes) || minutes < 1) return notifyError('Minutes must be > 0');
+    if (input.code.trim().length < 4) return notifyError('Code must be at least 4 characters');
+    
+    const expiry = new Date(Date.now() + minutes * 60 * 1000).toISOString();
+    try {
+      const { error } = await supabase
+        .from('approved_admins')
+        .update({ access_code: input.code.trim().toUpperCase(), access_code_expires_at: expiry })
+        .eq('id', admin.id);
+      if (error) throw error;
+      notifySuccess(`Code "${input.code.toUpperCase()}" set for ${admin.email} (valid ${minutes} min)`);
+      setManualCodes(prev => ({ ...prev, [admin.id]: { code: '', minutes: '' } }));
+      fetchData();
+    } catch (err) { notifyError(err.message); }
+  };
+
+  const handleClearCode = async (admin) => {
+    if (!window.confirm('Clear access code for this admin?')) return;
+    await supabase.from('approved_admins').update({ access_code: null, access_code_expires_at: null }).eq('id', admin.id);
+    notifySuccess('Code cleared');
+    fetchData();
+  };
+
   return (
     <div className="space-y-5">
       <div className="flex items-center justify-between">
@@ -121,7 +114,7 @@ const AdminManagement = () => {
             <h1 className="text-2xl font-bold text-white flex items-center gap-2">
               <Crown className="w-6 h-6 text-yellow-400" /> Manage Admins
             </h1>
-            <p className="text-white/70 text-sm">Grand Admin only — Add or remove admins</p>
+            <p className="text-white/70 text-sm">Grand Admin only — Add admins & assign access codes</p>
           </div>
         </div>
         <div className="flex gap-2">
@@ -134,7 +127,6 @@ const AdminManagement = () => {
         </div>
       </div>
 
-      {/* ট্যাব */}
       <div className="flex gap-2">
         <button onClick={() => setActiveTab('admins')} className={`px-4 py-2 rounded-lg text-sm font-bold transition ${activeTab === 'admins' ? 'bg-purple-600 text-white' : 'bg-white/10 text-white/70 hover:bg-white/20'}`}>
           <Shield className="w-4 h-4 inline mr-1.5" /> Approved Admins ({admins.length})
@@ -144,82 +136,136 @@ const AdminManagement = () => {
         </button>
       </div>
 
-      {/* Admins List */}
       {activeTab === 'admins' && (
         <>
           {loading ? <Card variant="gaming" padding="lg" className="text-center text-white">Loading...</Card>
            : admins.length === 0 ? (
             <Card variant="gaming" padding="lg" className="text-center text-gray-400">
-              কোনো Admin এখনো যোগ করা হয়নি। উপরের "Add Admin" বাটনে ক্লিক করুন।
+              No admins yet. Click "Add Admin" above.
             </Card>
           ) : (
-            <div className="space-y-2">
-              {admins.map(a => (
-                <Card key={a.id} variant="gaming" padding="md">
-                  <div className="flex items-center justify-between gap-3">
-                    <div className="flex items-center gap-3 flex-1 min-w-0">
-                      <div className="w-10 h-10 rounded-full bg-purple-900/40 flex items-center justify-center flex-shrink-0">
-                        <Shield className="w-5 h-5 text-purple-400" />
-                      </div>
-                      <div className="flex-1 min-w-0">
-                        <div className="flex items-center gap-2 mb-1">
-                          <p className="font-bold text-white text-sm truncate">{a.full_name || a.email}</p>
-                          <Badge variant={a.is_active ? 'success' : 'gray'} size="sm">
-                            {a.is_active ? 'Active' : 'Inactive'}
-                          </Badge>
+            <div className="space-y-3">
+              {admins.map(a => {
+                const input = manualCodes[a.id] || { code: '', minutes: '' };
+                const isActiveCode = a.access_code && a.access_code_expires_at && new Date(a.access_code_expires_at) > new Date();
+                
+                return (
+                  <Card key={a.id} variant="gaming" padding="md">
+                    {/* Admin Info */}
+                    <div className="flex items-center justify-between gap-3 mb-3">
+                      <div className="flex items-center gap-3 flex-1 min-w-0">
+                        <div className="w-10 h-10 rounded-full bg-purple-900/40 flex items-center justify-center flex-shrink-0">
+                          <Shield className="w-5 h-5 text-purple-400" />
                         </div>
-                        <p className="text-xs text-gray-400 truncate">{a.email}</p>
-                        <p className="text-[10px] text-gray-500 mt-0.5">Added: {formatDateTime(a.created_at)}</p>
+                        <div className="flex-1 min-w-0">
+                          <div className="flex items-center gap-2 mb-1">
+                            <p className="font-bold text-white text-sm truncate">{a.full_name || a.email}</p>
+                            <Badge variant={a.is_active ? 'success' : 'gray'} size="sm">
+                              {a.is_active ? 'Active' : 'Inactive'}
+                            </Badge>
+                          </div>
+                          <p className="text-xs text-gray-400 truncate">{a.email}</p>
+                        </div>
+                      </div>
+                      <div className="flex gap-1">
+                        <button onClick={() => handleToggleActive(a)} className={`p-2 rounded-lg transition ${a.is_active ? 'text-yellow-400 hover:bg-yellow-500/20' : 'text-green-400 hover:bg-green-500/20'}`} title={a.is_active ? 'Deactivate' : 'Activate'}>
+                          {a.is_active ? <X className="w-4 h-4" /> : <Check className="w-4 h-4" />}
+                        </button>
+                        <button onClick={() => handleRemoveAdmin(a.id, a.email)} className="p-2 text-red-400 hover:bg-red-500/20 rounded-lg transition" title="Delete">
+                          <Trash2 className="w-4 h-4" />
+                        </button>
                       </div>
                     </div>
-                    <div className="flex gap-1">
-                      <button onClick={() => handleToggleActive(a)} className={`p-2 rounded-lg transition ${a.is_active ? 'text-yellow-400 hover:bg-yellow-500/20' : 'text-green-400 hover:bg-green-500/20'}`} title={a.is_active ? 'Deactivate' : 'Activate'}>
-                        {a.is_active ? <X className="w-4 h-4" /> : <Check className="w-4 h-4" />}
-                      </button>
-                      <button onClick={() => handleRemoveAdmin(a.id, a.email)} className="p-2 text-red-400 hover:bg-red-500/20 rounded-lg transition" title="Delete">
-                        <Trash2 className="w-4 h-4" />
-                      </button>
-                    </div>
-                  </div>
-                  
-                  {/* 🔥 Access Code Section */}
-                  <div className="mt-3 pt-3 border-t border-gray-700">
-                    <div className="flex items-center justify-between flex-wrap gap-2">
-                      <div className="flex items-center gap-2">
-                        <Lock className="w-4 h-4 text-purple-400" />
-                        <span className="text-xs font-bold text-gray-400">Access Code:</span>
-                        {a.access_code ? (
-                          <>
-                            <code className="px-2 py-0.5 bg-purple-500/20 text-purple-300 rounded font-mono text-sm font-bold tracking-widest">{a.access_code}</code>
-                            {a.access_code_expires_at && (
-                              <span className={`text-[10px] ${new Date(a.access_code_expires_at) > new Date() ? 'text-green-400' : 'text-red-400'}`}>
-                                {new Date(a.access_code_expires_at) > new Date() ? '● Active' : '● Expired'}
-                              </span>
-                            )}
-                          </>
-                        ) : (
-                          <span className="text-xs text-gray-500">Not set</span>
-                        )}
-                      </div>
-                      <div className="flex gap-1.5 flex-wrap">
-                        <button onClick={() => handleGenerateCode(a, 1)} className="px-2 py-1 bg-green-500/20 text-green-400 text-[10px] font-bold rounded hover:bg-green-500/30 transition">1 min</button>
-                        <button onClick={() => handleGenerateCode(a, 5)} className="px-2 py-1 bg-yellow-500/20 text-yellow-400 text-[10px] font-bold rounded hover:bg-yellow-500/30 transition">5 min</button>
-                        <button onClick={() => handleGenerateCode(a, 30)} className="px-2 py-1 bg-blue-500/20 text-blue-400 text-[10px] font-bold rounded hover:bg-blue-500/30 transition">30 min</button>
-                        <button onClick={() => handleGenerateCode(a, 60)} className="px-2 py-1 bg-purple-500/20 text-purple-400 text-[10px] font-bold rounded hover:bg-purple-500/30 transition">1 hour</button>
+
+                    {/* Access Code Section */}
+                    <div className="pt-3 border-t border-gray-700">
+                      <div className="flex items-center justify-between mb-2">
+                        <div className="flex items-center gap-2">
+                          <Lock className="w-4 h-4 text-purple-400" />
+                          <span className="text-xs font-bold text-gray-300">Special Access Code</span>
+                        </div>
                         {a.access_code && (
-                          <button onClick={() => handleClearCode(a)} className="px-2 py-1 bg-red-500/20 text-red-400 text-[10px] font-bold rounded hover:bg-red-500/30 transition">Clear</button>
+                          <button onClick={() => handleClearCode(a)} className="px-2 py-1 bg-red-500/20 text-red-400 text-[10px] font-bold rounded hover:bg-red-500/30 transition">
+                            Clear Code
+                          </button>
                         )}
                       </div>
+
+                      {/* Current code display */}
+                      {a.access_code ? (
+                        <div className={`mb-3 p-2 rounded-lg border ${isActiveCode ? 'bg-green-500/10 border-green-500/30' : 'bg-red-500/10 border-red-500/30'}`}>
+                          <div className="flex items-center gap-2 flex-wrap">
+                            <code className={`px-2 py-0.5 rounded font-mono text-sm font-bold tracking-widest ${isActiveCode ? 'bg-green-500/20 text-green-300' : 'bg-red-500/20 text-red-300 line-through'}`}>
+                              {a.access_code}
+                            </code>
+                            <span className={`text-[10px] font-bold ${isActiveCode ? 'text-green-400' : 'text-red-400'}`}>
+                              {isActiveCode ? '● Active' : '● Expired'}
+                            </span>
+                          </div>
+                          {a.access_code_expires_at && (
+                            <p className="text-[10px] text-gray-400 mt-1">
+                              Expires: {new Date(a.access_code_expires_at).toLocaleString()}
+                            </p>
+                          )}
+                        </div>
+                      ) : (
+                        <p className="text-xs text-gray-500 mb-3">No code set — this admin cannot login yet.</p>
+                      )}
+
+                      {/* Manual input for new code */}
+                      <div className="grid grid-cols-1 sm:grid-cols-[1fr_100px_auto] gap-2 items-end">
+                        <div>
+                          <label className="block text-[10px] text-gray-400 mb-1">New Code (you decide)</label>
+                          <input
+                            type="text"
+                            value={input.code}
+                            onChange={(e) => setManualCodes(prev => ({ ...prev, [a.id]: { ...prev[a.id], code: e.target.value.toUpperCase() } }))}
+                            placeholder="e.g. BAFI2024"
+                            className="w-full px-3 py-2 bg-gray-900 border border-gray-600 rounded-lg text-sm font-mono text-white outline-none focus:border-purple-500"
+                          />
+                        </div>
+                        <div>
+                          <label className="block text-[10px] text-gray-400 mb-1">Valid (min)</label>
+                          <input
+                            type="number"
+                            min="1"
+                            value={input.minutes}
+                            onChange={(e) => setManualCodes(prev => ({ ...prev, [a.id]: { ...prev[a.id], minutes: e.target.value } }))}
+                            placeholder="5"
+                            className="w-full px-3 py-2 bg-gray-900 border border-gray-600 rounded-lg text-sm text-white outline-none focus:border-purple-500"
+                          />
+                        </div>
+                        <button
+                          onClick={() => handleSetManualCode(a)}
+                          disabled={!input.code.trim() || !input.minutes}
+                          className="px-4 py-2 bg-gradient-to-r from-green-600 to-green-500 text-white text-xs font-bold rounded-lg hover:shadow-lg transition disabled:opacity-40 whitespace-nowrap"
+                        >
+                          Set Code
+                        </button>
+                      </div>
+
+                      {/* Quick duration buttons */}
+                      <div className="mt-2 flex gap-1.5 flex-wrap items-center">
+                        <span className="text-[10px] text-gray-500">Quick:</span>
+                        {[1, 5, 15, 30, 60, 120].map(m => (
+                          <button
+                            key={m}
+                            onClick={() => setManualCodes(prev => ({ ...prev, [a.id]: { ...prev[a.id], minutes: String(m) } }))}
+                            className="text-[10px] px-2 py-0.5 bg-gray-700 text-gray-300 rounded hover:bg-gray-600 transition"
+                          >
+                            {m < 60 ? `${m}m` : `${m/60}h`}
+                          </button>
+                        ))}
+                      </div>
                     </div>
-                  </div>
-                </Card>
-              ))}
+                  </Card>
+                );
+              })}
             </div>
           )}
         </>
       )}
 
-      {/* Users List */}
       {activeTab === 'users' && (
         <Card variant="gaming" padding="none" className="overflow-hidden">
           <div className="overflow-x-auto">
@@ -250,7 +296,6 @@ const AdminManagement = () => {
         </Card>
       )}
 
-      {/* Add Admin Modal */}
       {modalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4" onClick={() => setModalOpen(false)}>
           <div className="w-full max-w-md bg-gray-800 rounded-2xl p-6 border border-gray-700" onClick={e => e.stopPropagation()}>
@@ -261,7 +306,7 @@ const AdminManagement = () => {
               <Input label="Email Address" value={newEmail} onChange={e => setNewEmail(e.target.value)} placeholder="admin@example.com" required />
               <Input label="Full Name (Optional)" value={newName} onChange={e => setNewName(e.target.value)} placeholder="John Doe" />
               <p className="text-xs text-gray-400 bg-yellow-500/10 border-l-4 border-yellow-500 p-3 rounded">
-                ⚠️ এই ব্যক্তি Admin প্যানেলে ঢুকতে পারবে। তারা 2FA (OTP) সিকিউরিটি পাবে, কিন্তু আপনার Grand Admin-এর বিশেষ সিকিউরিটি চেক পাবে না।
+                ⚠️ This person can login to Admin Panel after 2FA + the special access code you set.
               </p>
               <div className="flex gap-3 pt-2">
                 <Button variant="secondary" onClick={() => setModalOpen(false)} fullWidth>Cancel</Button>
@@ -274,4 +319,5 @@ const AdminManagement = () => {
     </div>
   );
 };
+
 export default AdminManagement;
