@@ -15,6 +15,8 @@ const TransactionTable = ({ transactions = [] }) => {
       purchase: { icon: Minus, color: 'text-blue-600' },
       refund: { icon: RotateCcw, color: 'text-orange-600' },
       bonus: { icon: Gift, color: 'text-purple-600' },
+      transfer_in: { icon: Plus, color: 'text-green-600' },
+      transfer_out: { icon: Minus, color: 'text-red-600' },
     };
     return map[type] || map.deposit;
   };
@@ -24,6 +26,11 @@ const TransactionTable = ({ transactions = [] }) => {
     return map[status] || 'default';
   };
 
+  const getProfile = (tx) => {
+    if (!tx?.profiles) return null;
+    return Array.isArray(tx.profiles) ? tx.profiles[0] : tx.profiles;
+  };
+
   return (
     <Card variant="gaming" padding="none" className="overflow-hidden">
       <div className="overflow-x-auto">
@@ -31,6 +38,7 @@ const TransactionTable = ({ transactions = [] }) => {
           <thead className="bg-gray-50 dark:bg-gray-800">
             <tr>
               <th className="px-4 py-3 text-left text-xs font-semibold text-gray-600 dark:text-gray-300 uppercase">{t('user') || 'User'}</th>
+              <th className="px-4 py-3 text-left text-xs font-semibold text-gray-600 dark:text-gray-300 uppercase">BAFI ID</th>
               <th className="px-4 py-3 text-left text-xs font-semibold text-gray-600 dark:text-gray-300 uppercase">{t('type') || 'Type'}</th>
               <th className="px-4 py-3 text-left text-xs font-semibold text-gray-600 dark:text-gray-300 uppercase">{t('amount') || 'Amount'}</th>
               <th className="px-4 py-3 text-left text-xs font-semibold text-gray-600 dark:text-gray-300 uppercase">{t('status') || 'Status'}</th>
@@ -41,9 +49,11 @@ const TransactionTable = ({ transactions = [] }) => {
             {transactions.map((tx) => {
               const config = getTypeConfig(tx.type);
               const Icon = config.icon;
+              const profile = getProfile(tx);
               return (
                 <tr key={tx.id} className="hover:bg-gray-50 dark:hover:bg-gray-800/50 transition">
-                  <td className="px-4 py-3 text-sm text-gray-700 dark:text-gray-300 truncate max-w-[180px]">{tx.user_email || '—'}</td>
+                  <td className="px-4 py-3 text-sm text-gray-700 dark:text-gray-300 truncate max-w-[180px]">{profile?.email || tx.user_email || '—'}</td>
+                  <td className="px-4 py-3 text-xs font-mono font-bold text-purple-600 dark:text-purple-400">{profile?.unique_id || '—'}</td>
                   <td className="px-4 py-3">
                     <div className="flex items-center gap-2">
                       <Icon className={`w-4 h-4 ${config.color}`} />

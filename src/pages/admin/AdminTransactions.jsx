@@ -11,7 +11,11 @@ const AdminTransactions = () => {
 
   useEffect(() => {
     const fetch = async () => {
-      const { data } = await supabase.from('transactions').select('*').order('created_at', { ascending: false }).limit(100);
+      const { data } = await supabase
+        .from('transactions')
+        .select('*, profiles(email, unique_id, full_name)')
+        .order('created_at', { ascending: false })
+        .limit(100);
       setTransactions(data || []);
       setLoading(false);
     };

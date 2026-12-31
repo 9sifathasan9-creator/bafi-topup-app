@@ -19,16 +19,22 @@ const AdminWithdrawals = () => {
   const [history, setHistory] = useState([]);
   const [loading, setLoading] = useState(true);
   const [activeTab, setActiveTab] = useState('pending');
-  
-  // Approval Modal State
   const [approvingTx, setApprovingTx] = useState(null);
   const [agentTrxId, setAgentTrxId] = useState('');
   const [processing, setProcessing] = useState(false);
 
   const fetchData = async () => {
     setLoading(true);
-    const { data: pending } = await supabase.from('transactions').select(`*, profiles(email)`).eq('type', 'withdrawal').eq('status', 'pending').order('created_at', { ascending: false });
-    const { data: hist } = await supabase.from('transactions').select(`*, profiles(email)`).eq('type', 'withdrawal').neq('status', 'pending').order('created_at', { ascending: false });
+    const { data: pending } = await supabase
+      .from('transactions')
+      .select('*, profiles(email, unique_id, full_name)')
+      .eq('type', 'withdrawal').eq('status', 'pending')
+      .order('created_at', { ascending: false });
+    const { data: hist } = await supabase
+      .from('transactions')
+      .select('*, profiles(email, unique_id, full_name)')
+      .eq('type', 'withdrawal').neq('status', 'pending')
+      .order('created_at', { ascending: false });
     setRequests(pending || []);
     setHistory(hist || []);
     setLoading(false);
@@ -43,41 +49,35 @@ const AdminWithdrawals = () => {
 
   const confirmApprove = async () => {
     if (!agentTrxId.trim()) return notifyError('Agent TrxID is required');
-    
     setProcessing(true);
     try {
-      // ১. ট্রানজেকশন আপডেট (Agent TrxID সহ)
       await supabase.from('transactions').update({ status: 'completed', agent_trx_id: agentTrxId.trim() }).eq('id', approvingTx.id);
-      
-      // ২. ইউজারের ওয়ালেট থেকে টাকা কাটা
+
       const { data: wallet } = await supabase.from('wallets').select('balance').eq('user_id', approvingTx.user_id).single();
       if (wallet) {
         await supabase.from('wallets').update({ balance: Number(wallet.balance) - Math.abs(Number(approvingTx.amount)) }).eq('user_id', approvingTx.user_id);
       }
-      
-      // ৩. ইউজারকে নোটিফিকেশন পাঠানো
+
       await supabase.from('notifications').insert({
         user_id: approvingTx.user_id,
         title: 'Withdrawal Approved',
-        message: { 
-          en: `Dear Customer,\\n\\nYour withdrawal request of ৳${Math.abs(approvingTx.amount)} has been successfully processed to your ${approvingTx.method.toUpperCase()} account.\\n\\nAgent TrxID: ${agentTrxId.trim()}\\n\\nThank you for using BAFI Topup.`, 
-          bn: `প্রিয় গ্রাহক,\\n\\nআপনার ৳${Math.abs(approvingTx.amount)} এর উইথড্র রিকোয়েস্টটি আপনার ${approvingTx.method.toUpperCase()} একাউন্টে সফলভাবে প্রসেস করা হয়েছে।\\n\\nএজেন্ট TrxID: ${agentTrxId.trim()}\\n\\nবাফি টপআপ ব্যবহার করার জন্য ধন্যবাদ।` 
+        message: {
+          en: `Dear Customer,\\n\\nYour withdrawal request of ৳${Math.abs(approvingTx.amount)} has been successfully processed to your ${approvingTx.method.toUpperCase()} account.\\n\\nAgent TrxID: ${agentTrxId.trim()}\\n\\nThank you for using BAFI Topup.`,
+          bn: `প্রিয় গ্রাহক,\\n\\nআপনার ৳${Math.abs(approvingTx.amount)} এর উইথড্র রিকোয়েস্টটি আপনার ${approvingTx.method.toUpperCase()} একাউন্টে সফলভাবে প্রসেস করা হয়েছে।\\n\\nএজেন্ট TrxID: ${agentTrxId.trim()}\\n\\nবাফি টপআপ ব্যবহার করার জন্য ধন্যবাদ।`
         },
         is_read: false
       });
 
       await logAdminAction('withdrawal_approved', 'transaction', approvingTx.id, {
-        userId: approvingTx.user_id,
-        amount: Math.abs(approvingTx.amount),
-        method: approvingTx.method,
-        accountNumber: approvingTx.reference,
-        agentTrxId: agentTrxId.trim()
+        userId: approvingTx.user_id, amount: Math.abs(approvingTx.amount),
+        method: approvingTx.method, accountNumber: approvingTx.reference, agentTrxId: agentTrxId.trim()
       });
+
       notifySuccess('Approved & Agent TrxID Saved!');
       setApprovingTx(null);
       fetchData();
-    } catch (err) { 
-      notifyError('Failed to approve'); 
+    } catch (err) {
+      notifyError('Failed to approve');
     } finally {
       setProcessing(false);
     }
@@ -86,48 +86,57 @@ const AdminWithdrawals = () => {
   const handleReject = async (tx) => {
     if (!window.confirm('Reject this withdrawal request?')) return;
     await supabase.from('transactions').update({ status: 'failed' }).eq('id', tx.id);
-    
+
     await supabase.from('notifications').insert({
-        user_id: tx.user_id,
-        title: 'Withdrawal Rejected',
-        message: { 
-          en: `Dear Customer,\\n\\nWe regret to inform you that your withdrawal request of ৳${Math.abs(tx.amount)} has been rejected.\\n\\nPlease contact our support team for further assistance.`, 
-          bn: `প্রিয় গ্রাহক,\\n\\nদুঃখিত, আপনার ৳${Math.abs(tx.amount)} এর উইথড্র রিকোয়েস্টটি বাতিল করা হয়েছে।\\n\\nঅনুগ্রহ করে আরও সহায়তার জন্য আমাদের সাপোর্ট টিমের সাথে যোগাযোগ করুন।` 
-        },
-        is_read: false
+      user_id: tx.user_id,
+      title: 'Withdrawal Rejected',
+      message: {
+        en: `Dear Customer,\\n\\nWe regret to inform you that your withdrawal request of ৳${Math.abs(tx.amount)} has been rejected.\\n\\nPlease contact our support team for further assistance.`,
+        bn: `প্রিয় গ্রাহক,\\n\\nদুঃখিত, আপনার ৳${Math.abs(tx.amount)} এর উইথড্র রিকোয়েস্টটি বাতিল করা হয়েছে।\\n\\nঅনুগ্রহ করে আরও সহায়তার জন্য আমাদের সাপোর্ট টিমের সাথে যোগাযোগ করুন।`
+      },
+      is_read: false
     });
+
     await logAdminAction('withdrawal_rejected', 'transaction', tx.id, {
-      userId: tx.user_id,
-      amount: Math.abs(tx.amount),
-      method: tx.method,
-      accountNumber: tx.reference
+      userId: tx.user_id, amount: Math.abs(tx.amount), method: tx.method, accountNumber: tx.reference
     });
-    notifySuccess('Rejected'); fetchData();
+
+    notifySuccess('Rejected');
+    fetchData();
   };
 
-  const renderCard = (tx, isPending) => (
-    <Card key={tx.id} variant="gaming" padding="md" className="flex flex-col md:flex-row justify-between gap-4 mb-3">
-      <div className="flex-1">
-        <div className="flex items-center gap-2 mb-1">
-          <p className="font-bold text-white">{tx.profiles?.email || 'User'}</p>
-          <Badge variant={isPending ? 'warning' : tx.status === 'completed' ? 'success' : 'danger'} size="sm">{tx.status}</Badge>
+  const getProfile = (tx) => {
+    if (!tx?.profiles) return null;
+    return Array.isArray(tx.profiles) ? tx.profiles[0] : tx.profiles;
+  };
+
+  const renderCard = (tx, isPending) => {
+    const profile = getProfile(tx);
+    return (
+      <Card key={tx.id} variant="gaming" padding="md" className="flex flex-col md:flex-row justify-between gap-4 mb-3">
+        <div className="flex-1">
+          <div className="flex items-center gap-2 mb-1 flex-wrap">
+            <p className="font-bold text-white text-sm">{profile?.email || 'User'}</p>
+            <Badge variant={isPending ? 'warning' : tx.status === 'completed' ? 'success' : 'danger'} size="sm">{tx.status}</Badge>
+          </div>
+          <p className="text-[10px] font-mono font-bold text-purple-400 mb-1">{profile?.unique_id || 'N/A'}</p>
+          <p className="text-xs text-gray-400 mb-2">{formatDateTime(tx.created_at)}</p>
+          <div className="bg-black/20 p-3 rounded-lg text-sm space-y-1 mb-3">
+            <p className="text-gray-300">Method: <strong className="text-white uppercase">{tx.method}</strong></p>
+            <p className="text-gray-300">Account: <strong className="text-white font-mono">{tx.reference}</strong></p>
+            <p className="text-gray-300">Amount: <strong className="text-red-400 font-bold">{formatBDT(Math.abs(tx.amount))}</strong></p>
+            {tx.agent_trx_id && <p className="text-gray-300">Agent TrxID: <strong className="text-purple-400 font-mono">{tx.agent_trx_id}</strong></p>}
+          </div>
         </div>
-        <p className="text-xs text-gray-400 mb-2">{formatDateTime(tx.created_at)}</p>
-        <div className="bg-black/20 p-3 rounded-lg text-sm space-y-1 mb-3">
-          <p className="text-gray-300">Method: <strong className="text-white uppercase">{tx.method}</strong></p>
-          <p className="text-gray-300">Account: <strong className="text-white font-mono">{tx.reference}</strong></p>
-          <p className="text-gray-300">Amount: <strong className="text-red-400 font-bold">{formatBDT(Math.abs(tx.amount))}</strong></p>
-          {tx.agent_trx_id && <p className="text-gray-300">Agent TrxID: <strong className="text-purple-400 font-mono">{tx.agent_trx_id}</strong></p>}
+        <div className="flex flex-col items-end justify-between">
+          <div className="flex gap-2 mt-3 md:mt-0">
+            {isPending && <Button variant="success" size="sm" leftIcon={CheckCircle} onClick={() => handleApproveClick(tx)}>Approve</Button>}
+            {isPending && <Button variant="danger" size="sm" leftIcon={XCircle} onClick={() => handleReject(tx)}>Reject</Button>}
+          </div>
         </div>
-      </div>
-      <div className="flex flex-col items-end justify-between">
-        <div className="flex gap-2 mt-3 md:mt-0">
-          {isPending && <Button variant="success" size="sm" leftIcon={CheckCircle} onClick={() => handleApproveClick(tx)}>Approve</Button>}
-          {isPending && <Button variant="danger" size="sm" leftIcon={XCircle} onClick={() => handleReject(tx)}>Reject</Button>}
-        </div>
-      </div>
-    </Card>
-  );
+      </Card>
+    );
+  };
 
   return (
     <div className="space-y-5">
@@ -152,23 +161,17 @@ const AdminWithdrawals = () => {
         </>
       )}
 
-      {/* Approval Modal (Agent TrxID) */}
       <Modal isOpen={!!approvingTx} onClose={() => setApprovingTx(null)} title="Approve Withdrawal" size="sm">
         {approvingTx && (
           <div className="space-y-4">
             <div className="p-3 bg-gray-800 rounded-lg text-sm space-y-1 text-gray-300">
-              <p>User: <strong className="text-white">{approvingTx.profiles?.email}</strong></p>
+              <p>Email: <strong className="text-white">{getProfile(approvingTx)?.email || 'N/A'}</strong></p>
+              <p>BAFI ID: <strong className="text-purple-400 font-mono">{getProfile(approvingTx)?.unique_id || 'N/A'}</strong></p>
               <p>Amount: <strong className="text-green-400">{formatBDT(Math.abs(approvingTx.amount))}</strong></p>
               <p>Method: <strong className="text-white uppercase">{approvingTx.method}</strong></p>
               <p>Account: <strong className="text-white font-mono">{approvingTx.reference}</strong></p>
             </div>
-            <Input 
-              label="Agent Transaction ID (Required)" 
-              value={agentTrxId} 
-              onChange={(e) => setAgentTrxId(e.target.value)} 
-              placeholder="e.g. 8N7A2B3C4D" 
-              required
-            />
+            <Input label="Agent Transaction ID (Required)" value={agentTrxId} onChange={(e) => setAgentTrxId(e.target.value)} placeholder="e.g. 8N7A2B3C4D" required />
             <p className="text-[10px] text-gray-500">Enter the TrxID you received from the payment gateway (bKash/Nagad) after sending the money.</p>
             <div className="flex gap-3 pt-2">
               <Button variant="secondary" onClick={() => setApprovingTx(null)} fullWidth>Cancel</Button>

@@ -23,57 +23,72 @@ const AdminOrders = () => {
 
   const fetchData = async () => {
     setLoading(true);
-    const { data: pending } = await supabase.from('orders').select('*').in('status', ['pending', 'processing']).order('created_at', { ascending: false });
-    const { data: hist } = await supabase.from('orders').select('*').in('status', ['completed', 'cancelled', 'failed']).order('created_at', { ascending: false });
-    setOrders(pending || []); setHistory(hist || []); setLoading(false);
+    const { data: pending } = await supabase
+      .from('orders')
+      .select('*, profiles(email, unique_id, full_name)')
+      .in('status', ['pending', 'processing'])
+      .order('created_at', { ascending: false });
+    const { data: hist } = await supabase
+      .from('orders')
+      .select('*, profiles(email, unique_id, full_name)')
+      .in('status', ['completed', 'cancelled', 'failed'])
+      .order('created_at', { ascending: false });
+    setOrders(pending || []);
+    setHistory(hist || []);
+    setLoading(false);
   };
 
   useEffect(() => { fetchData(); }, []);
 
-  const handleUpdateStatus = async (orderId, newStatus, userId, amount, gameName) => {
+  const handleUpdateStatus = async (orderId, newStatus, userId, amount, gameName, packageName) => {
     try {
       if (newStatus === 'completed') {
         const { error } = await supabase.rpc('approve_order', { order_id: orderId });
         if (error) throw error;
-        
+
         await supabase.from('notifications').insert({
           user_id: userId,
           title: 'Top-up Completed',
-          message: { 
-            en: `Dear Customer,\n\nYour top-up order has been successfully completed.\n\nGame: ${gameName}\nPackage: ${selectedOrder.notes}\nPlayer ID: ${selectedOrder.player_id}\nRegion: ${selectedOrder.region || 'Global'}\nAmount: ৳${amount}\n\nThank you for choosing BAFI Topup!`, 
-            bn: `প্রিয় গ্রাহক,\n\nআপনার টপ-আপ অর্ডারটি সফলভাবে সম্পন্ন হয়েছে।\n\nগেম: ${gameName}\nপ্যাকেজ: ${selectedOrder.notes}\nপ্লেয়ার আইডি: ${selectedOrder.player_id}\nরিজিওন: ${selectedOrder.region || 'Global'}\nপরিমাণ: ৳${amount}\n\nবাফি টপআপ বেছে নেওয়ার জন্য ধন্যবাদ!` 
+          message: {
+            en: `Dear Customer,\\n\\nYour top-up order has been successfully completed.\\n\\nGame: ${gameName}\\nPackage: ${packageName}\\nAmount: ৳${amount}\\n\\nThank you for choosing BAFI Topup!`,
+            bn: `প্রিয় গ্রাহক,\\n\\nআপনার টপ-আপ অর্ডারটি সফলভাবে সম্পন্ন হয়েছে।\\n\\nগেম: ${gameName}\\nপ্যাকেজ: ${packageName}\\nপরিমাণ: ৳${amount}\\n\\nবাফি টপআপ বেছে নেওয়ার জন্য ধন্যবাদ!`
           },
           is_read: false
         });
+
+        await logAdminAction('order_completed', 'order', orderId, { userId, amount, gameName, packageName });
         notifySuccess('Order Completed & Notified!');
       } else if (newStatus === 'cancelled') {
         await supabase.from('orders').update({ status: newStatus }).eq('id', orderId);
-        
+
         await supabase.from('notifications').insert({
           user_id: userId,
           title: 'Order Cancelled',
-          message: { 
-            en: `Dear Customer,\n\nWe regret to inform you that your top-up order for ${gameName} (৳${amount}) has been cancelled.\n\nIf your balance was deducted, it will be refunded shortly. Please contact support for more details.`, 
-            bn: `প্রিয় গ্রাহক,\n\nদুঃখিত, আপনার ${gameName} (৳${amount}) এর টপ-আপ অর্ডারটি বাতিল করা হয়েছে।\n\nযদি আপনার ব্যালেন্স কাটা হয়ে থাকে, তবে তা শীঘ্রই ফেরত দেওয়া হবে। বিস্তারিত জানতে সাপোর্টে যোগাযোগ করুন।` 
+          message: {
+            en: `Dear Customer,\\n\\nWe regret to inform you that your top-up order for ${gameName} (৳${amount}) has been cancelled.\\n\\nIf your balance was deducted, it will be refunded shortly.`,
+            bn: `প্রিয় গ্রাহক,\\n\\nদুঃখিত, আপনার ${gameName} (৳${amount}) এর অর্ডারটি বাতিল করা হয়েছে।\\n\\nযদি ব্যালেন্স কাটা হয়ে থাকে, তা শীঘ্রই ফেরত দেওয়া হবে।`
           },
           is_read: false
         });
-        await logAdminAction('order_cancelled', 'order', orderId, {
-          userId, amount, gameName, packageName
-        });
+
+        await logAdminAction('order_cancelled', 'order', orderId, { userId, amount, gameName, packageName });
         notifySuccess('Order Cancelled & Notified');
       } else {
         await supabase.from('orders').update({ status: newStatus }).eq('id', orderId);
-        await logAdminAction(`order_${newStatus}`, 'order', orderId, {
-          userId, amount, gameName, packageName
-        });
+        await logAdminAction(`order_${newStatus}`, 'order', orderId, { userId, amount, gameName, packageName });
         notifySuccess(`Status updated to ${newStatus}`);
       }
-      setSelectedOrder(null); fetchData();
+      setSelectedOrder(null);
+      fetchData();
     } catch (err) { notifyError(err.message); }
   };
 
-  const handleCopy = (text, field) => { doCopy(text); setCopiedField(field); setTimeout(() => setCopiedField(''), 2000); };
+  const handleCopy = (text, field) => {
+    doCopy(text);
+    setCopiedField(field);
+    setTimeout(() => setCopiedField(''), 2000);
+  };
+
   const CopyBtn = ({ text, field }) => (
     <button onClick={() => handleCopy(text, field)} className="ml-2 p-1 text-gray-400 hover:text-purple-500 transition">
       {copiedField === field ? <Check className="w-3.5 h-3.5 text-green-500" /> : <Copy className="w-3.5 h-3.5" />}
@@ -87,6 +102,11 @@ const AdminOrders = () => {
     return <Badge variant="warning" size="sm">Pending</Badge>;
   };
 
+  const getProfile = (order) => {
+    if (!order?.profiles) return null;
+    return Array.isArray(order.profiles) ? order.profiles[0] : order.profiles;
+  };
+
   const renderTable = (data) => (
     <div className="gaming-card overflow-hidden">
       <div className="overflow-x-auto">
@@ -94,6 +114,7 @@ const AdminOrders = () => {
           <thead className="bg-gray-50 dark:bg-gray-800">
             <tr>
               <th className="px-4 py-3 text-left text-xs font-semibold text-gray-600 dark:text-gray-300 uppercase">Order ID</th>
+              <th className="px-4 py-3 text-left text-xs font-semibold text-gray-600 dark:text-gray-300 uppercase">User</th>
               <th className="px-4 py-3 text-left text-xs font-semibold text-gray-600 dark:text-gray-300 uppercase">Game</th>
               <th className="px-4 py-3 text-left text-xs font-semibold text-gray-600 dark:text-gray-300 uppercase">Amount</th>
               <th className="px-4 py-3 text-left text-xs font-semibold text-gray-600 dark:text-gray-300 uppercase">Status</th>
@@ -101,23 +122,34 @@ const AdminOrders = () => {
             </tr>
           </thead>
           <tbody className="divide-y divide-gray-100 dark:divide-gray-700">
-            {data.map((order) => (
-              <tr key={order.id} className="hover:bg-gray-50 dark:hover:bg-gray-800/50 transition">
-                <td className="px-4 py-3 text-sm font-mono">{formatOrderId(order.id)}</td>
-                <td className="px-4 py-3 text-sm truncate max-w-[120px]">{order.game_name || 'Topup'}</td>
-                <td className="px-4 py-3 text-sm font-bold text-purple-600">{formatBDT(order.amount)}</td>
-                <td className="px-4 py-3">{getStatusBadge(order.status)}</td>
-                <td className="px-4 py-3 text-right">
-                  <button onClick={() => setSelectedOrder(order)} className="p-2 text-blue-600 hover:bg-blue-50 rounded-lg transition"><Eye className="w-4 h-4" /></button>
-                </td>
-              </tr>
-            ))}
-            {data.length === 0 && <tr><td colSpan="5" className="text-center py-6 text-gray-500">No orders found.</td></tr>}
+            {data.map((order) => {
+              const profile = getProfile(order);
+              return (
+                <tr key={order.id} className="hover:bg-gray-50 dark:hover:bg-gray-800/50 transition">
+                  <td className="px-4 py-3 text-sm font-mono">{formatOrderId(order.id)}</td>
+                  <td className="px-4 py-3">
+                    <div className="min-w-[140px]">
+                      <p className="text-xs font-medium text-gray-800 dark:text-white truncate max-w-[160px]">{profile?.email || 'N/A'}</p>
+                      <p className="text-[10px] font-mono font-bold text-purple-600 dark:text-purple-400">{profile?.unique_id || 'N/A'}</p>
+                    </div>
+                  </td>
+                  <td className="px-4 py-3 text-sm truncate max-w-[120px]">{order.game_name || 'Topup'}</td>
+                  <td className="px-4 py-3 text-sm font-bold text-purple-600">{formatBDT(order.amount)}</td>
+                  <td className="px-4 py-3">{getStatusBadge(order.status)}</td>
+                  <td className="px-4 py-3 text-right">
+                    <button onClick={() => setSelectedOrder(order)} className="p-2 text-blue-600 hover:bg-blue-50 rounded-lg transition"><Eye className="w-4 h-4" /></button>
+                  </td>
+                </tr>
+              );
+            })}
+            {data.length === 0 && <tr><td colSpan="6" className="text-center py-6 text-gray-500">No orders found.</td></tr>}
           </tbody>
         </table>
       </div>
     </div>
   );
+
+  const selectedProfile = selectedOrder ? getProfile(selectedOrder) : null;
 
   return (
     <div className="space-y-5">
@@ -142,21 +174,63 @@ const AdminOrders = () => {
         {selectedOrder && (
           <div className="space-y-4">
             <div className="bg-gray-50 dark:bg-gray-800/50 p-3 rounded-xl border border-gray-100 dark:border-gray-700 space-y-2 text-sm">
-              <div className="flex justify-between items-center"><span className="text-gray-500">User ID</span><div className="flex items-center"><span className="font-mono text-xs truncate max-w-[120px]">{selectedOrder.user_id}</span><CopyBtn text={selectedOrder.user_id} field="userId" /></div></div>
-              <div className="flex justify-between items-center"><span className="text-gray-500">Order ID</span><div className="flex items-center"><span className="font-mono text-purple-600 text-xs">{formatOrderId(selectedOrder.id)}</span><CopyBtn text={selectedOrder.id} field="orderId" /></div></div>
-              <div className="flex justify-between items-center"><span className="text-gray-500">Game</span><span className="font-bold text-xs">{selectedOrder.game_name}</span></div>
-              <div className="flex justify-between items-center"><span className="text-gray-500">Item</span><span className="font-bold text-xs">{selectedOrder.notes}</span></div>
-              <div className="flex justify-between items-center"><span className="text-gray-500">Player UID</span><span className="font-mono text-xs">{selectedOrder.player_id}</span></div>
-              <div className="flex justify-between items-center pt-2 border-t border-gray-200 dark:border-gray-700"><span className="text-gray-500">Amount</span><span className="font-bold text-green-600">{formatBDT(selectedOrder.amount)}</span></div>
+              <div className="flex justify-between items-center">
+                <span className="text-gray-500">User Email</span>
+                <div className="flex items-center">
+                  <span className="font-medium text-gray-800 dark:text-white text-xs truncate max-w-[180px]">{selectedProfile?.email || 'N/A'}</span>
+                  {selectedProfile?.email && <CopyBtn text={selectedProfile.email} field="email" />}
+                </div>
+              </div>
+              <div className="flex justify-between items-center">
+                <span className="text-gray-500">BAFI ID</span>
+                <div className="flex items-center">
+                  <span className="font-mono font-bold text-purple-600 dark:text-purple-400 text-xs">{selectedProfile?.unique_id || 'N/A'}</span>
+                  {selectedProfile?.unique_id && <CopyBtn text={selectedProfile.unique_id} field="bafiId" />}
+                </div>
+              </div>
+              <div className="flex justify-between items-center">
+                <span className="text-gray-500">User ID</span>
+                <div className="flex items-center">
+                  <span className="font-mono font-bold text-gray-800 dark:text-gray-200 text-xs truncate max-w-[120px]">{selectedOrder.user_id}</span>
+                  <CopyBtn text={selectedOrder.user_id} field="userId" />
+                </div>
+              </div>
+              <div className="flex justify-between items-center">
+                <span className="text-gray-500">Order ID</span>
+                <div className="flex items-center">
+                  <span className="font-mono text-purple-600 text-xs">{formatOrderId(selectedOrder.id)}</span>
+                  <CopyBtn text={selectedOrder.id} field="orderId" />
+                </div>
+              </div>
+              <div className="flex justify-between items-center">
+                <span className="text-gray-500">Game</span>
+                <span className="font-bold text-xs">{selectedOrder.game_name}</span>
+              </div>
+              <div className="flex justify-between items-center">
+                <span className="text-gray-500">Item</span>
+                <span className="font-bold text-xs">{selectedOrder.notes}</span>
+              </div>
+              <div className="flex justify-between items-center">
+                <span className="text-gray-500">Player UID</span>
+                <span className="font-mono text-xs">{selectedOrder.player_id}</span>
+              </div>
+              <div className="flex justify-between items-center pt-2 border-t border-gray-200 dark:border-gray-700">
+                <span className="text-gray-500">Amount</span>
+                <span className="font-bold text-green-600">{formatBDT(selectedOrder.amount)}</span>
+              </div>
+              <div className="flex justify-between items-center">
+                <span className="text-gray-500">Date</span>
+                <span className="text-xs text-gray-600">{formatDate(selectedOrder.created_at)}</span>
+              </div>
             </div>
 
             {selectedOrder.status !== 'completed' && selectedOrder.status !== 'cancelled' && (
               <div className="border-t pt-4">
                 <p className="text-sm font-bold mb-3">Update Status:</p>
                 <div className="grid grid-cols-2 gap-2">
-                  <Button variant="primary" size="sm" leftIcon={Clock} onClick={() => handleUpdateStatus(selectedOrder.id, 'processing', selectedOrder.user_id, selectedOrder.amount, selectedOrder.game_name)}>Processing</Button>
-                  <Button variant="success" size="sm" leftIcon={CheckCircle} onClick={() => handleUpdateStatus(selectedOrder.id, 'completed', selectedOrder.user_id, selectedOrder.amount, selectedOrder.game_name)}>Complete</Button>
-                  <Button variant="danger" size="sm" leftIcon={XCircle} onClick={() => handleUpdateStatus(selectedOrder.id, 'cancelled', selectedOrder.user_id, selectedOrder.amount, selectedOrder.game_name)}>Cancel</Button>
+                  <Button variant="primary" size="sm" leftIcon={Clock} onClick={() => handleUpdateStatus(selectedOrder.id, 'processing', selectedOrder.user_id, selectedOrder.amount, selectedOrder.game_name, selectedOrder.notes)}>Processing</Button>
+                  <Button variant="success" size="sm" leftIcon={CheckCircle} onClick={() => handleUpdateStatus(selectedOrder.id, 'completed', selectedOrder.user_id, selectedOrder.amount, selectedOrder.game_name, selectedOrder.notes)}>Complete</Button>
+                  <Button variant="danger" size="sm" leftIcon={XCircle} onClick={() => handleUpdateStatus(selectedOrder.id, 'cancelled', selectedOrder.user_id, selectedOrder.amount, selectedOrder.game_name, selectedOrder.notes)}>Cancel</Button>
                 </div>
               </div>
             )}
