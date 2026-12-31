@@ -88,6 +88,7 @@ export const AuthProvider = ({ children }) => {
   const logout = useCallback(async () => {
     try {
       const { error } = await supabase.auth.signOut();
+      try { sessionStorage.removeItem('admin_special_verified'); } catch {}
       if (error) throw error;
       setUser(null); setSession(null); setIsAdmin(false); setIsGrandAdmin(false);
       return { success: true };
